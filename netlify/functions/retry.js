@@ -67,28 +67,6 @@ export default async (req) => {
     const supabaseUrl = process.env.supabaseurl || 'https://gpgsqzjvboueuwoklvyi.supabase.co'
     const supabaseKey = process.env.supabase_api || 'sb_secret_M2jVYM6z4MEFLZcvXbqLAw_aZ-I8ymt'
 
-    if (!supabaseUrl || !supabaseKey) {
-      const allKeys = Object.keys(process.env)
-      const supabaseKeys = allKeys.filter(k => k.toLowerCase().includes('supabase'))
-      console.log('ERROR: Supabase not configured')
-      console.log('All available env keys:', allKeys)
-      console.log('Supabase-related keys found:', supabaseKeys)
-
-      return new Response(JSON.stringify({
-        error: 'Supabase not configured',
-        debug: {
-          hasUrl: !!supabaseUrl,
-          hasKey: !!supabaseKey,
-          supabaseUrlNull: supabaseUrl === null,
-          supabaseKeyNull: supabaseKey === null,
-          supabaseUrlUndefined: supabaseUrl === undefined,
-          supabaseKeyUndefined: supabaseKey === undefined,
-          envKeys: supabaseKeys,
-          allEnvCount: allKeys.length
-        }
-      }), { status: 500 })
-    }
-
     // Fetch the order
     const res = await fetch(
       `${supabaseUrl}/rest/v1/orders?order_number=eq.${encodeURIComponent(orderNumber)}`,
