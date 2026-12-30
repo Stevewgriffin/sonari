@@ -116,7 +116,7 @@ export default async (req) => {
       <div class="form-group">
         <label>Order Number</label>
         <div style="display: flex; gap: 12px;">
-          <input type="number" id="orderNumber" placeholder="e.g., 1" value="1" style="flex: 1;">
+          <input type="text" id="orderNumber" placeholder="Paste order number from email" value="" style="flex: 1;">
           <button class="btn" onclick="loadOrder()" style="flex: 0;">LOAD</button>
         </div>
       </div>
