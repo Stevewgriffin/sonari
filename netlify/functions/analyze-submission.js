@@ -197,7 +197,6 @@ export default async (req) => {
             },
           },
         ],
-        tool_choice: { type: 'tool', name: 'write_song' },
         messages: [{ role: 'user', content: brief }],
       }),
     })
