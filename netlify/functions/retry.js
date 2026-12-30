@@ -59,20 +59,34 @@ export default async (req) => {
 
   // If orderNumber provided in URL, do the retry
   try {
+    console.log('=== RETRY FUNCTION CALLED ===')
+    console.log('All env keys:', Object.keys(process.env).length)
+    console.log('Supabase related keys:', Object.keys(process.env).filter(k => k.toLowerCase().includes('supabase')))
+
     const supabaseUrl = process.env.supabaseurl
     const supabaseKey = process.env.supabase_api
 
-    console.log('DEBUG: supabaseUrl exists?', !!supabaseUrl, 'length:', supabaseUrl?.length)
-    console.log('DEBUG: supabaseKey exists?', !!supabaseKey, 'length:', supabaseKey?.length)
-    console.log('DEBUG: ALL ENV VARS:', Object.keys(process.env).filter(k => k.includes('supabase')))
+    console.log('Read supabaseUrl - exists:', !!supabaseUrl, 'type:', typeof supabaseUrl)
+    console.log('Read supabaseKey - exists:', !!supabaseKey, 'type:', typeof supabaseKey)
 
     if (!supabaseUrl || !supabaseKey) {
+      const allKeys = Object.keys(process.env)
+      const supabaseKeys = allKeys.filter(k => k.toLowerCase().includes('supabase'))
+      console.log('ERROR: Supabase not configured')
+      console.log('All available env keys:', allKeys)
+      console.log('Supabase-related keys found:', supabaseKeys)
+
       return new Response(JSON.stringify({
         error: 'Supabase not configured',
         debug: {
           hasUrl: !!supabaseUrl,
           hasKey: !!supabaseKey,
-          envKeys: Object.keys(process.env).filter(k => k.toLowerCase().includes('supabase'))
+          supabaseUrlNull: supabaseUrl === null,
+          supabaseKeyNull: supabaseKey === null,
+          supabaseUrlUndefined: supabaseUrl === undefined,
+          supabaseKeyUndefined: supabaseKey === undefined,
+          envKeys: supabaseKeys,
+          allEnvCount: allKeys.length
         }
       }), { status: 500 })
     }
