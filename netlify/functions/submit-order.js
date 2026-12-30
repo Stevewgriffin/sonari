@@ -128,26 +128,26 @@ export default async (req) => {
 
     if (supabaseUrl && supabaseKey) {
       const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`,
-      },
-      body: JSON.stringify({
-        order_number: orderNumber,
-        recipient_name: orderData.recipientName,
-        occasion: orderData.occasion,
-        gender: orderData.gender,
-        vocal_style: orderData.vocalStyle,
-        genre: orderData.genre,
-        tempo: orderData.tempo,
-        lyrics: orderData.lyrics,
-        style: orderData.style,
-        title: orderData.title,
-        status: 'awaiting-approval'
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({
+          order_number: orderNumber,
+          recipient_name: orderData.recipientName,
+          occasion: orderData.occasion,
+          gender: orderData.gender,
+          vocal_style: orderData.vocalStyle,
+          genre: orderData.genre,
+          tempo: orderData.tempo,
+          lyrics: orderData.lyrics,
+          style: orderData.style,
+          title: orderData.title,
+          status: 'awaiting-approval'
+        })
       })
-    })
 
     if (res.ok) {
       console.log('Order saved to Supabase:', orderNumber)
