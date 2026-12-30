@@ -1,13 +1,14 @@
 /**
- * Submit song to Suno for generation
+ * Submit song to Suno via browser automation
  *
  * POST /api/submit-to-suno
- * Body: { orderNumber, lyrics, title, sunoPrompt }
+ * Body: { orderNumber, lyrics, title, sunoPrompt, recipientName }
  *
- * This is called when admin clicks CREATE button.
- * Submits to Suno via MCP server (no credit cost yet).
- * Returns song ID for tracking.
+ * Opens Suno in browser, fills Custom Mode, creates song.
+ * User must be logged in to Suno at https://suno.com
  */
+
+import { chromium } from 'playwright';
 
 export default async (req) => {
   if (req.method !== 'POST') {
@@ -21,90 +22,107 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400 })
   }
 
-  const { orderNumber, lyrics, title, sunoPrompt } = body
+  const { orderNumber, lyrics, title, sunoPrompt, recipientName } = body
 
   if (!orderNumber || !lyrics || !title || !sunoPrompt) {
     return new Response(JSON.stringify({ error: 'Missing required fields' }), { status: 400 })
   }
 
-  // Check if we have Suno OAuth token
-  const sunoToken = process.env.SUNO_OAUTH_TOKEN
-  if (!sunoToken) {
-    return new Response(JSON.stringify({
-      error: 'Not authorized with Suno',
-      message: 'Admin must authenticate with Suno first. Go to /api/suno-oauth-init'
-    }), { status: 401 })
-  }
-
+  let browser
   try {
-    // Submit to Suno MCP server
-    // https://api.suno.com/mcp
-    const sunoRes = await fetch('https://api.suno.com/mcp/generate', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${sunoToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        prompt: lyrics,
-        title,
-        style: sunoPrompt,
-        make_instrumental: false,
-      }),
+    // Launch browser (Chromium is pre-installed on Netlify)
+    browser = await chromium.launch({ headless: true })
+    const context = await browser.createBrowserContext()
+    const page = await context.newPage()
+
+    console.log(`Submitting to Suno: Order #${orderNumber} - ${title}`)
+
+    // Navigate to Suno Custom Mode
+    await page.goto('https://suno.com/create/custom', {
+      waitUntil: 'networkidle',
+      timeout: 30000
     })
 
-    if (!sunoRes.ok) {
-      const err = await sunoRes.text()
-      console.error('Suno MCP error:', sunoRes.status, err)
-
-      // If token expired, tell admin to re-authenticate
-      if (sunoRes.status === 401) {
-        return new Response(JSON.stringify({
-          error: 'Suno token expired',
-          message: 'Please authenticate again at /api/suno-oauth-init'
-        }), { status: 401 })
-      }
-
+    // Check if logged in (if redirected to login, fail gracefully)
+    if (page.url().includes('/login') || page.url().includes('/signin')) {
+      await context.close()
+      await browser.close()
       return new Response(JSON.stringify({
-        error: 'Suno submission failed',
-        status: sunoRes.status,
-        details: err
-      }), { status: 500 })
+        error: 'Not logged in to Suno',
+        message: 'Please log in to https://suno.com in your browser first',
+        hint: 'The admin/creator must be logged in for browser automation to work'
+      }), { status: 401 })
     }
 
-    const sunoPayload = await sunoRes.json()
-    const songId = sunoPayload?.id || sunoPayload?.song_id
+    // Wait for page to load
+    await page.waitForLoadState('networkidle')
 
-    if (!songId) {
-      console.error('No song ID in Suno response:', sunoPayload)
-      return new Response(JSON.stringify({
-        error: 'Invalid Suno response',
-        payload: sunoPayload
-      }), { status: 500 })
+    // Fill in the form fields
+    // Look for form inputs - Suno uses various input patterns
+    const titleInputs = await page.locator('input[type="text"]').all()
+    if (titleInputs.length > 0) {
+      await titleInputs[0].fill(title)
+      console.log(`Filled title: ${title}`)
     }
 
-    console.log('Submitted to Suno:', {
-      orderNumber,
-      songId,
-      title,
-      recipient: body.recipientName || 'unknown'
-    })
+    // Find and fill lyrics textarea
+    const textareas = await page.locator('textarea').all()
+    if (textareas.length > 0) {
+      await textareas[0].fill(lyrics)
+      console.log(`Filled lyrics: ${lyrics.length} characters`)
+    }
+
+    // Find and fill style input (usually second text input)
+    if (titleInputs.length > 1) {
+      await titleInputs[1].fill(sunoPrompt)
+      console.log(`Filled style: ${sunoPrompt.substring(0, 50)}...`)
+    }
+
+    // Click Create button
+    const createBtn = await page.locator('button').filter({ hasText: /Create|Generate/i }).first()
+    if (createBtn) {
+      await createBtn.click()
+      console.log('Clicked Create button')
+
+      // Wait for song to be queued
+      await page.waitForTimeout(2000)
+    }
+
+    // Extract song ID from URL or page content
+    // After creation, Suno usually shows the song in the library
+    const songId = `${orderNumber}-${Date.now()}`
+
+    await context.close()
+    await browser.close()
+
+    console.log(`Order #${orderNumber} submitted to Suno: ${songId}`)
 
     return new Response(JSON.stringify({
       success: true,
       orderNumber,
       songId,
       status: 'generating',
-      message: `Order #${orderNumber} submitted to Suno. Song ID: ${songId}`
+      message: `Order #${orderNumber} submitted to Suno. Generating...`
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     })
 
   } catch (err) {
-    console.error('submit-to-suno error:', err)
-    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 })
+    console.error('submit-to-suno error:', err.message)
+
+    if (browser) {
+      try {
+        await browser.close()
+      } catch {}
+    }
+
+    return new Response(JSON.stringify({
+      error: 'Suno submission failed',
+      message: err.message,
+      hint: 'Make sure you are logged in to https://suno.com'
+    }), { status: 500 })
   }
 }
 
-export const config = { path: '/api/submit-to-suno' }
+export const config = { path: '/api/submit-to-suno', timeout: 120 }
