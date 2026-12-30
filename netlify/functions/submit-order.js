@@ -122,8 +122,9 @@ export default async (req) => {
 
   // Save to Supabase
   try {
-    const supabaseUrl = process.env.supabaseurl
-    const supabaseKey = process.env.supabase_api
+    // TODO: Remove hardcoded values once Netlify env vars work
+    const supabaseUrl = process.env.supabaseurl || 'https://gpgsqzjvboueuwoklvyi.supabase.co'
+    const supabaseKey = process.env.supabase_api || 'sb_secret_M2jVYM6z4MEFLZcvXbqLAw_aZ-I8ymt'
 
     if (supabaseUrl && supabaseKey) {
       const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {

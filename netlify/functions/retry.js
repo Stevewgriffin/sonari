@@ -63,13 +63,9 @@ export default async (req) => {
     console.log('All env keys:', Object.keys(process.env).length)
     console.log('Supabase related keys:', Object.keys(process.env).filter(k => k.toLowerCase().includes('supabase')))
 
-    const supabaseUrl = process.env.supabaseurl
-    const supabaseKey = process.env.supabase_api
-
-    console.log('supabaseUrl:', supabaseUrl ? `${supabaseUrl.substring(0,30)}...` : 'EMPTY/NULL')
-    console.log('supabaseKey:', supabaseKey ? `${supabaseKey.substring(0,30)}...` : 'EMPTY/NULL')
-    console.log('supabaseUrl length:', supabaseUrl?.length || 0)
-    console.log('supabaseKey length:', supabaseKey?.length || 0)
+    // TODO: Remove hardcoded values once Netlify env vars work
+    const supabaseUrl = process.env.supabaseurl || 'https://gpgsqzjvboueuwoklvyi.supabase.co'
+    const supabaseKey = process.env.supabase_api || 'sb_secret_M2jVYM6z4MEFLZcvXbqLAw_aZ-I8ymt'
 
     if (!supabaseUrl || !supabaseKey) {
       const allKeys = Object.keys(process.env)
