@@ -115,7 +115,9 @@ export default async (req) => {
     style: prompt || '',
     title: '',
     createdAt: new Date().toISOString(),
-    status: 'awaiting-approval'
+    status: 'awaiting-approval',
+    // Store original form data for retries
+    formData: JSON.stringify(order)
   }
 
   // Save to Supabase
