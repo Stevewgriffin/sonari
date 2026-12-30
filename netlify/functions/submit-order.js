@@ -121,7 +121,6 @@ export default async (req, context) => {
     }
 
     const siteUrl = process.env.URL || 'https://sonari-music-group.netlify.app'
-    let song = null
     try {
       const analyze = await fetch(`${siteUrl}/api/analyze-submission`, {
         method: 'POST',
@@ -131,32 +130,13 @@ export default async (req, context) => {
       if (!analyze.ok) {
         console.error('analyze-submission non-OK:', analyze.status, await analyze.text())
       } else {
-        song = await analyze.json()
+        const song = await analyze.json()
+        if (song?.taskId) {
+          console.log('Song generation started', { taskId: song.taskId, recipient: recipientName })
+        }
       }
     } catch (chainErr) {
       console.error('Chain to analyze-submission failed:', chainErr)
-    }
-
-    if (song?.lyrics && song?.title && song?.style) {
-      try {
-        const create = await fetch(`${siteUrl}/api/create-song`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            lyrics: song.lyrics,
-            title: song.title,
-            style: song.style,
-            senderEmail: email,
-            recipientName,
-            vocalGender: effectiveVocalGender,
-          }),
-        })
-        if (!create.ok) {
-          console.error('create-song non-OK:', create.status, await create.text())
-        }
-      } catch (chainErr) {
-        console.error('Chain to create-song failed:', chainErr)
-      }
     }
 
     return new Response(JSON.stringify({ ok: true }), { status: 200 })
