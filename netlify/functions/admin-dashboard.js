@@ -279,4 +279,4 @@ export default async (req) => {
   })
 }
 
-export const config = { path: '/admin' }
+export const config = { path: '/api/admin' }
