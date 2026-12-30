@@ -116,24 +116,43 @@ export default async (req) => {
     status: 'awaiting-approval'
   }
 
+  // Save to Supabase
   try {
-    const fs = await import('fs').then(m => m.promises)
-    const path = await import('path').then(m => m.default)
-    const { execSync } = await import('child_process').then(m => m)
+    const supabaseUrl = process.env.supabaseurl
+    const supabaseKey = process.env.supabase_api
 
-    const orderDir = path.join(process.cwd(), 'netlify', 'orders')
-    await fs.mkdir(orderDir, { recursive: true })
-    const orderFile = path.join(orderDir, `order-${orderNumber}.json`)
-    await fs.writeFile(orderFile, JSON.stringify(orderData, null, 2))
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('Supabase credentials not set')
+      return
+    }
 
-    // Commit to git so it persists
-    try {
-      execSync(`git config user.email "sonari@example.com"`, { cwd: process.cwd() })
-      execSync(`git config user.name "Sonari"`, { cwd: process.cwd() })
-      execSync(`git add netlify/orders/order-${orderNumber}.json`, { cwd: process.cwd() })
-      execSync(`git commit -m "Order ${orderNumber}: ${order.recipientName}"`, { cwd: process.cwd() })
-    } catch (gitErr) {
-      console.log('Git commit note:', gitErr.message)
+    const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+      },
+      body: JSON.stringify({
+        order_number: orderNumber,
+        recipient_name: orderData.recipientName,
+        occasion: orderData.occasion,
+        gender: orderData.gender,
+        vocal_style: orderData.vocalStyle,
+        genre: orderData.genre,
+        tempo: orderData.tempo,
+        lyrics: orderData.lyrics,
+        style: orderData.style,
+        title: orderData.title,
+        status: 'awaiting-approval'
+      })
+    })
+
+    if (res.ok) {
+      console.log('Order saved to Supabase:', orderNumber)
+    } else {
+      const err = await res.text()
+      console.error('Supabase save error:', res.status, err)
     }
   } catch (saveErr) {
     console.error('Failed to save order:', saveErr.message)

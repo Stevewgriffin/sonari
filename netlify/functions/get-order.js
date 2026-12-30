@@ -6,14 +6,49 @@ export default async (req) => {
   }
 
   try {
-    const fs = await import('fs').then(m => m.promises)
-    const path = await import('path').then(m => m.default)
+    const supabaseUrl = process.env.supabaseurl
+    const supabaseKey = process.env.supabase_api
 
-    const orderFile = path.join(process.cwd(), 'netlify', 'orders', `order-${orderNumber}.json`)
-    const data = await fs.readFile(orderFile, 'utf-8')
-    const order = JSON.parse(data)
+    if (!supabaseUrl || !supabaseKey) {
+      return new Response(JSON.stringify({ error: 'Supabase not configured' }), { status: 500 })
+    }
 
-    return new Response(JSON.stringify(order), {
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/orders?order_number=eq.${orderNumber}`,
+      {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+        },
+      }
+    )
+
+    if (!res.ok) {
+      return new Response(JSON.stringify({ error: 'Failed to fetch from Supabase' }), { status: 500 })
+    }
+
+    const data = await res.json()
+
+    if (!data || data.length === 0) {
+      return new Response(JSON.stringify({ error: 'Order not found' }), { status: 404 })
+    }
+
+    const order = data[0]
+
+    // Map Supabase columns to expected format
+    return new Response(JSON.stringify({
+      orderNumber: order.order_number,
+      recipientName: order.recipient_name,
+      occasion: order.occasion,
+      gender: order.gender,
+      vocalStyle: order.vocal_style,
+      genre: order.genre,
+      tempo: order.tempo,
+      lyrics: order.lyrics,
+      style: order.style,
+      title: order.title,
+      status: order.status,
+    }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
     })
