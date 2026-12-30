@@ -121,12 +121,8 @@ export default async (req) => {
     const supabaseUrl = process.env.supabaseurl
     const supabaseKey = process.env.supabase_api
 
-    if (!supabaseUrl || !supabaseKey) {
-      console.error('Supabase credentials not set')
-      return
-    }
-
-    const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+    if (supabaseUrl && supabaseKey) {
+      const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -153,6 +149,9 @@ export default async (req) => {
     } else {
       const err = await res.text()
       console.error('Supabase save error:', res.status, err)
+      }
+    } else {
+      console.error('Supabase credentials not set')
     }
   } catch (saveErr) {
     console.error('Failed to save order:', saveErr.message)
