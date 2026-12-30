@@ -47,15 +47,20 @@ export default async (req) => {
 
   // Generate song lyrics and prompt via Claude
   const siteUrl = process.env.URL || 'https://sonari-music-group.netlify.app'
+  let claudeError = null
   try {
+    console.log('Calling analyze-submission...')
     const analyze = await fetch(`${siteUrl}/api/analyze-submission`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(order),
     })
 
+    console.log('analyze-submission response:', analyze.status)
+
     if (analyze.ok) {
       const song = await analyze.json()
+      console.log('Song data received:', !!song.lyrics, !!song.style)
       if (song?.lyrics && song?.style) {
         lyrics = song.lyrics
         prompt = song.style
@@ -68,12 +73,28 @@ export default async (req) => {
           <pre style="background: #f5f1ea; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: 'Monaco', 'Courier New', monospace; font-size: 0.85rem; color: #1a1510; white-space: pre-wrap; word-wrap: break-word;">${prompt}</pre>
         `
         songText = `\n\n--- GENERATED LYRICS ---\n${lyrics}\n\n--- SUNO PROMPT ---\n${prompt}`
+      } else {
+        claudeError = 'Response missing lyrics or style'
       }
     } else {
-      console.error('analyze-submission error:', analyze.status)
+      const errText = await analyze.text()
+      claudeError = `API error ${analyze.status}: ${errText.substring(0, 200)}`
+      console.error('analyze-submission error:', claudeError)
     }
   } catch (analyzeErr) {
-    console.error('Song generation failed:', analyzeErr)
+    claudeError = analyzeErr.message
+    console.error('Song generation failed:', claudeErr)
+  }
+
+  if (claudeError) {
+    songSection = `
+      <hr style="border: none; border-top: 1px solid #c5b699; margin: 32px 0;">
+      <div style="background: #ffcccc; border-left: 4px solid #cc0000; padding: 16px; margin-bottom: 24px;">
+        <p style="margin: 0; font-weight: bold; color: #cc0000;">⚠️ Claude generation failed:</p>
+        <p style="margin: 8px 0 0; font-family: monospace; font-size: 0.85rem; color: #660000;">${claudeError}</p>
+      </div>
+    `
+    songText = `\n\n⚠️ CLAUDE GENERATION FAILED: ${claudeError}`
   }
 
   // Build admin notification email
