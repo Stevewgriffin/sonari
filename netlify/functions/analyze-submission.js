@@ -205,7 +205,7 @@ export default async (req) => {
     if (!res.ok) {
       const errText = await res.text()
       console.error('Anthropic error:', res.status, errText)
-      return new Response(JSON.stringify({ error: 'Analysis failed' }), { status: 500 })
+      return new Response(JSON.stringify({ error: `Claude API error ${res.status}: ${errText.substring(0, 500)}` }), { status: 500 })
     }
 
     const payload = await res.json()
@@ -228,8 +228,8 @@ export default async (req) => {
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (err) {
-    console.error('analyze-submission error:', err)
-    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 })
+    console.error('analyze-submission error:', err.message)
+    return new Response(JSON.stringify({ error: `Server error: ${err.message}` }), { status: 500 })
   }
 }
 
