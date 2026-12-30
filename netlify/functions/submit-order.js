@@ -44,7 +44,8 @@ export default async (req, context) => {
     </tr>
   `
 
-  const html = `
+  let songSection = ''
+  let songText = ''
     <div style="font-family: Georgia, serif; max-width: 640px; margin: 0 auto; padding: 32px; color: #1a1510; background: #ded7c7;">
       <h1 style="font-size: 1.8rem; color: #5a421a; margin-bottom: 4px;">New Sonari Order</h1>
       <p style="color: #4a4238; margin-bottom: 32px;">Submitted ${new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })} CT</p>
@@ -95,8 +96,39 @@ export default async (req, context) => {
           <strong>Reply to ${email}</strong> with ${recipientName}'s song when it's ready.
         </p>
       </div>
+
+      ${songSection}
     </div>
   `
+
+  // First, generate song lyrics and prompt via Claude
+  const siteUrl = process.env.URL || 'https://sonari-music-group.netlify.app'
+  try {
+    const analyze = await fetch(`${siteUrl}/api/analyze-submission`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(order),
+    })
+
+    if (analyze.ok) {
+      const song = await analyze.json()
+      if (song?.lyrics && song?.style) {
+        songSection = `
+          <hr style="border: none; border-top: 1px solid #c5b699; margin: 32px 0;">
+          <h2 style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.12em; color: #5a421a; margin-bottom: 12px;">Generated Lyrics</h2>
+          <pre style="background: #f5f1ea; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: 'Monaco', 'Courier New', monospace; font-size: 0.85rem; color: #1a1510; white-space: pre-wrap; word-wrap: break-word;">${song.lyrics}</pre>
+
+          <h2 style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.12em; color: #5a421a; margin: 24px 0 12px;">Suno Prompt</h2>
+          <pre style="background: #f5f1ea; padding: 16px; border-radius: 6px; overflow-x: auto; font-family: 'Monaco', 'Courier New', monospace; font-size: 0.85rem; color: #1a1510; white-space: pre-wrap; word-wrap: break-word;">${song.style}</pre>
+        `
+        songText = `\n\n--- GENERATED LYRICS ---\n${song.lyrics}\n\n--- SUNO PROMPT ---\n${song.style}`
+      }
+    } else {
+      console.error('analyze-submission non-OK:', analyze.status, await analyze.text())
+    }
+  } catch (analyzeErr) {
+    console.error('Song generation failed:', analyzeErr)
+  }
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -111,6 +143,15 @@ export default async (req, context) => {
         reply_to: email,
         subject: `New Sonari — ${occasion} for ${recipientName}`,
         html,
+        text: [
+          `New Sonari Order`,
+          ``,
+          `Recipient: ${recipientName}`,
+          `Relationship: ${relationship}`,
+          `Occasion: ${occasion}`,
+          `From: ${senderName} (${email})`,
+          songText,
+        ].join('\n'),
       }),
     })
 
@@ -118,25 +159,6 @@ export default async (req, context) => {
       const err = await res.text()
       console.error('Resend error:', err)
       return new Response(JSON.stringify({ error: 'Email failed' }), { status: 500 })
-    }
-
-    const siteUrl = process.env.URL || 'https://sonari-music-group.netlify.app'
-    try {
-      const analyze = await fetch(`${siteUrl}/api/analyze-submission`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(order),
-      })
-      if (!analyze.ok) {
-        console.error('analyze-submission non-OK:', analyze.status, await analyze.text())
-      } else {
-        const song = await analyze.json()
-        if (song?.taskId) {
-          console.log('Song generation started', { taskId: song.taskId, recipient: recipientName })
-        }
-      }
-    } catch (chainErr) {
-      console.error('Chain to analyze-submission failed:', chainErr)
     }
 
     return new Response(JSON.stringify({ ok: true }), { status: 200 })
