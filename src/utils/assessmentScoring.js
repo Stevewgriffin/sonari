@@ -207,7 +207,7 @@ export function getScoreDescription(score) {
 export function getDriverInsight(driver) {
   const insights = {
     Appetite:
-      'You are most energized by experiences, new challenges, and the pleasures of life. You seek stimulation and sensory richness, and you find joy in variety and intensity. You likely thrive in dynamic environments where there's always something new to explore.',
+      'You are most energized by experiences, new challenges, and the pleasures of life. You seek stimulation and sensory richness, and you find joy in variety and intensity. You likely thrive in dynamic environments where there\'s always something new to explore.',
     Approval:
       'You are most motivated by connection and how others perceive you. You care deeply about belonging, being valued, and maintaining harmonious relationships. You are energized by recognition from people who matter to you and influenced by feedback from those you respect.',
     Ambition:
