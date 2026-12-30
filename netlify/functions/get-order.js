@@ -1,5 +1,6 @@
 export default async (req) => {
-  const orderNumber = req.url.searchParams.get('orderNumber')
+  const url = new URL(req.url || `http://localhost${req.path || ''}`, process.env.URL || 'http://localhost')
+  const orderNumber = url.searchParams.get('orderNumber')
 
   if (!orderNumber) {
     return new Response(JSON.stringify({ error: 'orderNumber required' }), { status: 400 })
