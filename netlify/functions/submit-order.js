@@ -119,11 +119,22 @@ export default async (req) => {
   try {
     const fs = await import('fs').then(m => m.promises)
     const path = await import('path').then(m => m.default)
-    const orderDir = path.join('/tmp', 'orders')
+    const { execSync } = await import('child_process').then(m => m)
+
+    const orderDir = path.join(process.cwd(), 'netlify', 'orders')
     await fs.mkdir(orderDir, { recursive: true })
     const orderFile = path.join(orderDir, `order-${orderNumber}.json`)
     await fs.writeFile(orderFile, JSON.stringify(orderData, null, 2))
-    console.log('Order saved:', orderFile)
+
+    // Commit to git so it persists
+    try {
+      execSync(`git config user.email "sonari@example.com"`, { cwd: process.cwd() })
+      execSync(`git config user.name "Sonari"`, { cwd: process.cwd() })
+      execSync(`git add netlify/orders/order-${orderNumber}.json`, { cwd: process.cwd() })
+      execSync(`git commit -m "Order ${orderNumber}: ${order.recipientName}"`, { cwd: process.cwd() })
+    } catch (gitErr) {
+      console.log('Git commit note:', gitErr.message)
+    }
   } catch (saveErr) {
     console.error('Failed to save order:', saveErr.message)
   }

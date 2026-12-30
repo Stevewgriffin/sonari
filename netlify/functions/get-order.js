@@ -9,7 +9,7 @@ export default async (req) => {
     const fs = await import('fs').then(m => m.promises)
     const path = await import('path').then(m => m.default)
 
-    const orderFile = path.join('/tmp', 'orders', `order-${orderNumber}.json`)
+    const orderFile = path.join(process.cwd(), 'netlify', 'orders', `order-${orderNumber}.json`)
     const data = await fs.readFile(orderFile, 'utf-8')
     const order = JSON.parse(data)
 
@@ -19,7 +19,7 @@ export default async (req) => {
     })
   } catch (err) {
     console.error('Error reading order:', err.message)
-    return new Response(JSON.stringify({ error: 'Order not found' }), { status: 404 })
+    return new Response(JSON.stringify({ error: 'Order not found: ' + err.message }), { status: 404 })
   }
 }
 
