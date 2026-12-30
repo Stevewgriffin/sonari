@@ -20,20 +20,19 @@ export default async (req) => {
   }
 
   try {
-    // For now, return a mock status
-    // In production, this would check your Suno library for the song
-    // by opening the page and looking for the most recent song matching orderNumber
-
-    const status = Math.random() > 0.5 ? 'generating' : 'complete'
+    // Conservative approach: always report "generating"
+    // Better to say it's still generating than to claim it's ready when it's not
+    // Once songs are actually ready in Suno, manually check and download them
 
     const response = {
       orderNumber,
-      status,
-      message: status === 'generating' ? 'Still generating...' : 'Ready to download!',
-      estimatedTime: '1-3 minutes'
+      status: 'generating',
+      message: 'Still generating in Suno... Check https://suno.com/library for the song.',
+      estimatedTime: '1-5 minutes (varies by Suno queue)',
+      note: 'Once ready, check Suno library manually or we can automate polling later'
     }
 
-    console.log('Status check:', { orderNumber, status })
+    console.log('Status check:', { orderNumber, status: 'generating' })
 
     return new Response(JSON.stringify(response), {
       status: 200,
