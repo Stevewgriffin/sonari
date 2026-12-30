@@ -238,7 +238,8 @@ export default async (req) => {
       to: process.env.NOTIFY_EMAIL || 'stevewgriffin@gmail.com',
       reply_to: email,
       subject: `📝 Order Ready: ${occasion} for ${recipientName}`,
-      text: `New Sonari Order\n\nRecipient: ${recipientName}\nOccasion: ${occasion}\nFrom: ${senderName} (${email})\n\nLyrics:\n${lyrics}\n\nSuno Prompt:\n${prompt}`,
+      html: adminHtml,
+      text: `Order #${orderNumber}\n\nRecipient: ${recipientName}\nOccasion: ${occasion}\nFrom: ${senderName} (${email})\n\nLyrics:\n${lyrics}\n\nSuno Prompt:\n${prompt}`,
     }
 
     const adminRes = await fetch('https://api.resend.com/emails', {
@@ -270,7 +271,8 @@ export default async (req) => {
         from: 'Sonari <onboarding@resend.dev>',
         to: email,
         subject: `✨ Your Sonari Song Order Received`,
-        text: `Thank you for your Sonari order!\n\nWe've received your request to create a song for ${recipientName} for their ${occasion}.\n\nWe're currently creating lyrics and production details. You'll receive another email once the song is ready.`,
+        html: customerHtml,
+        text: `Order #${orderNumber}\n\nThank you for your Sonari order!\n\nWe've received your request to create a song for ${recipientName} for their ${occasion}.\n\nWe're currently creating lyrics and production details. You'll receive another email once the song is ready.`,
       }),
     })
 
