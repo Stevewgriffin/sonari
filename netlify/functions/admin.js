@@ -168,7 +168,7 @@ export default async (req) => {
       showStatus('Loading order...', 'success');
 
       try {
-        const res = await fetch('/api/get-order?orderNumber=' + orderNumber);
+        const res = await fetch('/api/get-order?orderNumber=' + encodeURIComponent(orderNumber));
 
         if (!res.ok) {
           showStatus('Order not found', 'error');
@@ -209,7 +209,7 @@ export default async (req) => {
             orderNumber,
             title,
             lyrics,
-            prompt
+            sunoPrompt: prompt
           })
         });
 
@@ -228,7 +228,7 @@ export default async (req) => {
       const orderNumber = document.getElementById('orderNumber').value;
 
       try {
-        const res = await fetch('/api/check-song-status?orderNumber=' + orderNumber);
+        const res = await fetch('/api/check-song-status?orderNumber=' + encodeURIComponent(orderNumber));
         const data = await res.json();
 
         if (data.status === 'complete') {

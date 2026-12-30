@@ -14,7 +14,7 @@ export default async (req) => {
     }
 
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/orders?order_number=eq.${orderNumber}`,
+      `${supabaseUrl}/rest/v1/orders?order_number=eq.${encodeURIComponent(orderNumber)}`,
       {
         headers: {
           'apikey': supabaseKey,
