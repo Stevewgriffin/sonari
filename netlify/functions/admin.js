@@ -117,6 +117,7 @@ export default async (req) => {
         <label>Order Number</label>
         <div style="display: flex; gap: 12px;">
           <input type="text" id="orderNumber" placeholder="Paste order number from email" autocomplete="off" onfocus="this.value=''" style="flex: 1;">
+          <button class="btn" onclick="document.getElementById('orderNumber').value=''; document.getElementById('orderNumber').focus();" style="flex: 0;">Clear</button>
           <button class="btn" onclick="loadOrder()" style="flex: 0;">LOAD</button>
         </div>
       </div>
