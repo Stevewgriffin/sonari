@@ -1,4 +1,4 @@
-const APIPASS_ENDPOINT = 'https://api.apipass.dev/api/v1/jobs/createTask'
+const SUNO_ENDPOINT = 'https://api.suno.ai/api/generate/v2'
 const CALLBACK_BASE = 'https://sonari-music-group.netlify.app/.netlify/functions/song-webhook'
 
 export default async (req) => {
@@ -17,8 +17,6 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: 'Missing lyrics, title, or style' }), { status: 400 })
   }
 
-  const gender = vocalGender === 'f' ? 'f' : 'm'
-
   // Encode display context in the callback URL so the webhook can render a
   // complete notification email without an external store.
   const callbackUrl = new URL(CALLBACK_BASE)
@@ -27,24 +25,18 @@ export default async (req) => {
   if (title) callbackUrl.searchParams.set('title', title)
 
   try {
-    const res = await fetch(APIPASS_ENDPOINT, {
+    const res = await fetch(SUNO_ENDPOINT, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${process.env.APIPASS_API_KEY}`,
+        'Authorization': `Bearer ${process.env.SUNO_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'suno/generate',
-        callBackUrl: callbackUrl.toString(),
-        input: {
-          model_version: 'V5',
-          prompt: lyrics,
-          customMode: true,
-          instrumental: false,
-          style,
-          title,
-          vocalGender: gender,
-        },
+        prompt: lyrics,
+        title,
+        style,
+        callback_url: callbackUrl.toString(),
+        make_instrumental: false,
       }),
     })
 
@@ -53,17 +45,17 @@ export default async (req) => {
     try { payload = JSON.parse(text) } catch { payload = { raw: text } }
 
     if (!res.ok) {
-      console.error('APIPASS error:', res.status, text)
+      console.error('Suno error:', res.status, text)
       return new Response(JSON.stringify({ error: 'Song creation failed', status: res.status, payload }), { status: 500 })
     }
 
-    const taskId = payload?.data?.taskId || payload?.taskId || null
+    const taskId = payload?.id || payload?.task_id || null
     if (!taskId) {
-      console.error('No taskId in APIPASS response:', text)
+      console.error('No taskId in Suno response:', text)
       return new Response(JSON.stringify({ error: 'No taskId returned', payload }), { status: 500 })
     }
 
-    console.log('APIPASS task created', { taskId, recipientName, senderEmail, title })
+    console.log('Suno task created', { taskId, recipientName, senderEmail, title })
 
     return new Response(JSON.stringify({ taskId }), {
       status: 200,
