@@ -157,6 +157,13 @@ export default async (req) => {
   </div>
 
   <script>
+    // Force input to be text type to override browser caching
+    document.addEventListener('DOMContentLoaded', () => {
+      const field = document.getElementById('orderNumber');
+      field.type = 'text';
+      field.value = '';
+    });
+
     async function loadOrder() {
       const orderNumber = document.getElementById('orderNumber').value;
 
