@@ -1,4 +1,6 @@
 export default async (req) => {
+  console.log('submit-order called')
+
   if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 })
   }
@@ -6,9 +8,12 @@ export default async (req) => {
   let order
   try {
     order = await req.json()
-  } catch {
+  } catch (e) {
+    console.error('JSON parse error:', e)
     return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400 })
   }
+
+  console.log('Order received for:', order.recipientName)
 
   const {
     recipientName, relationship, gender, birthDecade, birthDate, occasion,
@@ -137,29 +142,39 @@ export default async (req) => {
     </div>
   `
 
+  console.log('API Key set:', !!process.env.RESEND_API_KEY)
+  console.log('Notify email:', process.env.NOTIFY_EMAIL || 'stevewgriffin@gmail.com')
+
   try {
     // Send admin notification
+    console.log('Sending admin email...')
+    const adminPayload = {
+      from: 'Sonari <onboarding@resend.dev>',
+      to: process.env.NOTIFY_EMAIL || 'stevewgriffin@gmail.com',
+      reply_to: email,
+      subject: `📝 Order Ready: ${occasion} for ${recipientName}`,
+      text: `New Sonari Order\n\nRecipient: ${recipientName}\nOccasion: ${occasion}\nFrom: ${senderName} (${email})\n\nLyrics:\n${lyrics}\n\nSuno Prompt:\n${prompt}`,
+    }
+
     const adminRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: 'Sonari <onboarding@resend.dev>',
-        to: process.env.NOTIFY_EMAIL || 'stevewgriffin@gmail.com',
-        reply_to: email,
-        subject: `📝 Order Ready: ${occasion} for ${recipientName} (Awaiting Approval)`,
-        html: adminHtml,
-        text: `New Sonari Order - Awaiting Approval\n\nRecipient: ${recipientName}\nOccasion: ${occasion}\nFrom: ${senderName} (${email})\n\n${songText}`,
-      }),
+      body: JSON.stringify(adminPayload),
     })
 
+    console.log('Admin email response:', adminRes.status)
     if (!adminRes.ok) {
-      console.error('Admin email failed:', await adminRes.text())
+      const err = await adminRes.text()
+      console.error('Admin email error:', err)
+    } else {
+      console.log('Admin email sent')
     }
 
     // Send customer confirmation
+    console.log('Sending customer email...')
     const customerRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -170,19 +185,22 @@ export default async (req) => {
         from: 'Sonari <onboarding@resend.dev>',
         to: email,
         subject: `✨ Your Sonari Song Order Received`,
-        html: customerHtml,
-        text: `Thank you for your Sonari order!\n\nWe've received your request to create a song for ${recipientName} for their ${occasion}.\n\nWe're currently creating lyrics and production details. You'll receive another email once the song is ready.\n\nTypically this takes 2-5 business days.`,
+        text: `Thank you for your Sonari order!\n\nWe've received your request to create a song for ${recipientName} for their ${occasion}.\n\nWe're currently creating lyrics and production details. You'll receive another email once the song is ready.`,
       }),
     })
 
+    console.log('Customer email response:', customerRes.status)
     if (!customerRes.ok) {
-      console.error('Customer email failed:', await customerRes.text())
+      const err = await customerRes.text()
+      console.error('Customer email error:', err)
+    } else {
+      console.log('Customer email sent')
     }
 
     return new Response(JSON.stringify({ ok: true }), { status: 200 })
   } catch (err) {
-    console.error('Submit order error:', err)
-    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 })
+    console.error('Submit order error:', err.message)
+    return new Response(JSON.stringify({ error: 'Server error', message: err.message }), { status: 500 })
   }
 }
 
