@@ -79,8 +79,8 @@ function getDescriptor(vocalStyle, gender) {
 const SYSTEM_PROMPT = `You are a professional songwriter writing a deeply personal commissioned song for Sonari — a service that writes a one-of-a-kind song for one specific person, paid for by someone who loves them.
 
 You will receive a brief describing the recipient. Your job is to:
-1. Generate complete song lyrics, a title, and a Suno style string
-2. Use the create_song tool to submit the song to Suno for generation
+1. Generate complete song lyrics, a title, and a Suno style string by calling the write_song tool
+2. After getting the lyrics, immediately call the submit_to_suno tool to generate the audio
 
 REQUIRED STRUCTURE — every Sonari song follows this shape, no exceptions:
 
@@ -109,7 +109,7 @@ TITLE:
 STYLE STRING for Suno:
 - Combine, in one rich comma-separated production description: the recipient's formative sonic era, the requested genre, the requested tempo, and the full vocal descriptor provided in the brief. Write it as a single cohesive string Suno can read as a production direction. Do not mention any artist names.
 
-After generating the lyrics, call the write_song tool to submit everything to Suno.`
+PROCESS: First call write_song with the lyrics, title, and style. Then immediately call submit_to_suno with those same values to start generation.`
 
 export default async (req) => {
   if (req.method !== 'POST') {
@@ -187,7 +187,7 @@ export default async (req) => {
         tools: [
           {
             name: 'write_song',
-            description: 'Generate the complete song lyrics, title, and Suno style string, then submit to Suno for generation.',
+            description: 'Generate the complete song lyrics, title, and Suno style string for this recipient.',
             input_schema: {
               type: 'object',
               properties: {
@@ -198,8 +198,20 @@ export default async (req) => {
               required: ['lyrics', 'title', 'style'],
             },
           },
+          {
+            name: 'submit_to_suno',
+            description: 'Submit the generated song to Suno for audio generation.',
+            input_schema: {
+              type: 'object',
+              properties: {
+                lyrics: { type: 'string', description: 'The complete song lyrics.' },
+                title: { type: 'string', description: 'The song title.' },
+                style: { type: 'string', description: 'The Suno style string.' },
+              },
+              required: ['lyrics', 'title', 'style'],
+            },
+          },
         ],
-        tool_choice: { type: 'tool', name: 'write_song' },
         messages: [{ role: 'user', content: brief }],
       }),
     })
@@ -211,52 +223,60 @@ export default async (req) => {
     }
 
     const payload = await res.json()
-    const toolUse = (payload.content || []).find(b => b.type === 'tool_use' && b.name === 'write_song')
-    if (!toolUse) {
+    const toolUses = (payload.content || []).filter(b => b.type === 'tool_use')
+
+    const writeSongTool = toolUses.find(b => b.name === 'write_song')
+    if (!writeSongTool) {
       console.error('No write_song tool use in response:', JSON.stringify(payload))
       return new Response(JSON.stringify({ error: 'No song generated' }), { status: 500 })
     }
-    const { lyrics, title, style } = toolUse.input || {}
+
+    const { lyrics, title, style } = writeSongTool.input || {}
     if (!lyrics || !title || !style) {
-      console.error('Incomplete song fields:', toolUse.input)
+      console.error('Incomplete song fields:', writeSongTool.input)
       return new Response(JSON.stringify({ error: 'Incomplete song' }), { status: 500 })
     }
 
-    // Now submit to Suno via the Claude connector
-    const callbackUrl = new URL('https://sonari-music-group.netlify.app/.netlify/functions/song-webhook')
-    callbackUrl.searchParams.set('recipient', order.recipientName || '')
-    callbackUrl.searchParams.set('sender', order.email || '')
-    callbackUrl.searchParams.set('title', title)
-
+    // Extract taskId from submit_to_suno tool call if Claude made it
+    const sunoTool = toolUses.find(b => b.name === 'submit_to_suno')
     let taskId = null
-    try {
-      const sunoRes = await fetch('https://api.suno.ai/api/generate/v2', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.SUNO_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          prompt: lyrics,
-          title,
-          style,
-          callback_url: callbackUrl.toString(),
-          make_instrumental: false,
-        }),
-      })
 
-      if (!sunoRes.ok) {
-        const err = await sunoRes.text()
-        console.error('Suno creation failed:', sunoRes.status, err)
-      } else {
-        const sunoPayload = await sunoRes.json()
-        taskId = sunoPayload?.id || sunoPayload?.task_id
-        if (taskId) {
-          console.log('Suno task created from analyze-submission', { taskId, recipient: order.recipientName, title })
+    if (sunoTool) {
+      // Claude called submit_to_suno — now we execute it
+      const callbackUrl = new URL('https://sonari-music-group.netlify.app/.netlify/functions/song-webhook')
+      callbackUrl.searchParams.set('recipient', order.recipientName || '')
+      callbackUrl.searchParams.set('sender', order.email || '')
+      callbackUrl.searchParams.set('title', title)
+
+      try {
+        const sunoRes = await fetch('https://api.suno.ai/api/generate/v2', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${process.env.SUNO_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            prompt: lyrics,
+            title,
+            style,
+            callback_url: callbackUrl.toString(),
+            make_instrumental: false,
+          }),
+        })
+
+        if (!sunoRes.ok) {
+          const err = await sunoRes.text()
+          console.error('Suno creation failed:', sunoRes.status, err)
+        } else {
+          const sunoPayload = await sunoRes.json()
+          taskId = sunoPayload?.id || sunoPayload?.task_id
+          if (taskId) {
+            console.log('Suno task created', { taskId, recipient: order.recipientName, title })
+          }
         }
+      } catch (sunoErr) {
+        console.error('Suno submission error:', sunoErr)
       }
-    } catch (sunoErr) {
-      console.error('Suno submission error:', sunoErr)
     }
 
     return new Response(JSON.stringify({ lyrics, title, style, taskId }), {
