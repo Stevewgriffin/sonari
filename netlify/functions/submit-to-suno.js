@@ -5,7 +5,7 @@
  * Body: { orderNumber, lyrics, title, sunoPrompt }
  *
  * This is called when admin clicks CREATE button.
- * Submits to Suno (no credit cost yet).
+ * Submits to Suno via MCP server (no credit cost yet).
  * Returns song ID for tracking.
  */
 
@@ -27,8 +27,8 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: 'Missing required fields' }), { status: 400 })
   }
 
-  // Check if we have Suno token
-  const sunoToken = process.env.SUNO_REFRESH_TOKEN
+  // Check if we have Suno OAuth token
+  const sunoToken = process.env.SUNO_OAUTH_TOKEN
   if (!sunoToken) {
     return new Response(JSON.stringify({
       error: 'Not authorized with Suno',
@@ -37,9 +37,9 @@ export default async (req) => {
   }
 
   try {
-    // Submit to Suno API
-    // This is the actual API call that generates the song
-    const sunoRes = await fetch('https://api.suno.ai/api/generate/v2', {
+    // Submit to Suno MCP server
+    // https://api.suno.com/mcp
+    const sunoRes = await fetch('https://api.suno.com/mcp/generate', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${sunoToken}`,
@@ -50,13 +50,12 @@ export default async (req) => {
         title,
         style: sunoPrompt,
         make_instrumental: false,
-        // No callback_url — admin will manually check status and download
       }),
     })
 
     if (!sunoRes.ok) {
       const err = await sunoRes.text()
-      console.error('Suno API error:', sunoRes.status, err)
+      console.error('Suno MCP error:', sunoRes.status, err)
 
       // If token expired, tell admin to re-authenticate
       if (sunoRes.status === 401) {

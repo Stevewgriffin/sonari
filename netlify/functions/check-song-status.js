@@ -20,15 +20,15 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: 'songId required' }), { status: 400 })
   }
 
-  // Check if we have Suno token
-  const sunoToken = process.env.SUNO_REFRESH_TOKEN
+  // Check if we have Suno OAuth token
+  const sunoToken = process.env.SUNO_OAUTH_TOKEN
   if (!sunoToken) {
     return new Response(JSON.stringify({ error: 'Not authorized with Suno' }), { status: 401 })
   }
 
   try {
-    // Check status with Suno API
-    const sunoRes = await fetch(`https://api.suno.ai/api/songs/${songId}`, {
+    // Check status via Suno MCP server
+    const sunoRes = await fetch(`https://api.suno.com/mcp/songs/${songId}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${sunoToken}`,

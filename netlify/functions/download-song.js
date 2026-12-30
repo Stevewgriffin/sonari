@@ -27,6 +27,14 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: 'Missing required fields' }), { status: 400 })
   }
 
+  // Check if we have Suno OAuth token
+  const sunoToken = process.env.SUNO_OAUTH_TOKEN
+  if (!sunoToken) {
+    return new Response(JSON.stringify({
+      error: 'Not authorized with Suno'
+    }), { status: 401 })
+  }
+
   try {
     // Step 1: Download MP3 from Suno
     console.log('Downloading song:', { orderNumber, songId, title })

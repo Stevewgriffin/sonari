@@ -3,8 +3,8 @@
  *
  * GET /api/suno-oauth-init
  *
- * Opens Suno sign-in page so admin can authenticate.
- * User approves access once, we capture and store the token.
+ * Opens Suno sign-in page so admin can authenticate via browser.
+ * User signs in once, we capture and store the OAuth token.
  */
 
 export default async (req) => {
@@ -13,7 +13,7 @@ export default async (req) => {
   }
 
   // Check if we already have a stored token
-  const sunoToken = process.env.SUNO_REFRESH_TOKEN
+  const sunoToken = process.env.SUNO_OAUTH_TOKEN
   if (sunoToken) {
     return new Response(JSON.stringify({
       status: 'already-authorized',
@@ -25,19 +25,18 @@ export default async (req) => {
     })
   }
 
-  // OAuth flow starts here
-  // For now, return instructions since we need Suno's OAuth endpoints
+  // OAuth flow: redirect to Suno sign-in
+  const clientId = process.env.SUNO_CLIENT_ID || 'your-client-id'
+  const redirectUri = encodeURIComponent(`${process.env.URL || 'https://sonari-music-group.netlify.app'}/api/suno-oauth-callback`)
+  const state = Math.random().toString(36).substring(7)
+
+  const sunoAuthUrl = `https://app.suno.ai/api/auth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&state=${state}`
+
   return new Response(JSON.stringify({
-    status: 'oauth-needed',
-    message: 'Need to set up Suno OAuth',
-    steps: [
-      '1. Go to https://suno.com and sign in to your account',
-      '2. Find your API credentials in Settings → Developer',
-      '3. Copy your refresh token',
-      '4. Add to Netlify: SUNO_REFRESH_TOKEN environment variable',
-      '5. Return here and authenticate'
-    ],
-    nextUrl: 'https://suno.com/account/settings'
+    status: 'redirect-to-suno',
+    message: 'Opening Suno sign-in...',
+    authUrl: sunoAuthUrl,
+    instructions: 'Sign in with your Suno account. You will be redirected back after approval.'
   }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
