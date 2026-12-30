@@ -61,9 +61,6 @@ export default async (req) => {
     if (analyze.ok) {
       const song = await analyze.json()
 
-      // DEBUG: Include full response in email
-      songSection = `<pre style="background: #ffcccc; padding: 16px; border-radius: 6px; font-family: monospace; font-size: 0.8rem; color: #660000; margin-bottom: 24px;">DEBUG RESPONSE:\n${JSON.stringify(song, null, 2)}</pre>` + (songSection || '')
-
       // Check if response contains an error (even though status is 200)
       if (song?.error) {
         claudeError = song.error
