@@ -66,8 +66,10 @@ export default async (req) => {
     const supabaseUrl = process.env.supabaseurl
     const supabaseKey = process.env.supabase_api
 
-    console.log('Read supabaseUrl - exists:', !!supabaseUrl, 'type:', typeof supabaseUrl)
-    console.log('Read supabaseKey - exists:', !!supabaseKey, 'type:', typeof supabaseKey)
+    console.log('supabaseUrl:', supabaseUrl ? `${supabaseUrl.substring(0,30)}...` : 'EMPTY/NULL')
+    console.log('supabaseKey:', supabaseKey ? `${supabaseKey.substring(0,30)}...` : 'EMPTY/NULL')
+    console.log('supabaseUrl length:', supabaseUrl?.length || 0)
+    console.log('supabaseKey length:', supabaseKey?.length || 0)
 
     if (!supabaseUrl || !supabaseKey) {
       const allKeys = Object.keys(process.env)
