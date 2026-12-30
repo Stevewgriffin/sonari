@@ -100,6 +100,34 @@ export default async (req) => {
     songText = `\n\n⚠️ CLAUDE GENERATION FAILED: ${claudeError}`
   }
 
+  // Save order data to file for retrieval
+  const orderData = {
+    orderNumber,
+    recipientName: order.recipientName,
+    occasion: order.occasion,
+    gender: order.gender,
+    vocalStyle: order.vocalStyle,
+    genre: order.genre,
+    tempo: order.tempo,
+    lyrics: lyrics || '',
+    style: prompt || '',
+    title: '',
+    createdAt: new Date().toISOString(),
+    status: 'awaiting-approval'
+  }
+
+  try {
+    const fs = await import('fs').then(m => m.promises)
+    const path = await import('path').then(m => m.default)
+    const orderDir = path.join('/tmp', 'orders')
+    await fs.mkdir(orderDir, { recursive: true })
+    const orderFile = path.join(orderDir, `order-${orderNumber}.json`)
+    await fs.writeFile(orderFile, JSON.stringify(orderData, null, 2))
+    console.log('Order saved:', orderFile)
+  } catch (saveErr) {
+    console.error('Failed to save order:', saveErr.message)
+  }
+
   // Build admin notification email
   const adminHtml = `
     <div style="font-family: Georgia, serif; max-width: 640px; margin: 0 auto; padding: 32px; color: #1a1510; background: #ded7c7;">

@@ -115,7 +115,10 @@ export default async (req) => {
     <div class="order-form">
       <div class="form-group">
         <label>Order Number</label>
-        <input type="number" id="orderNumber" placeholder="e.g., 1" value="1">
+        <div style="display: flex; gap: 12px;">
+          <input type="number" id="orderNumber" placeholder="e.g., 1" value="1" style="flex: 1;">
+          <button class="btn" onclick="loadOrder()" style="flex: 0;">LOAD</button>
+        </div>
       </div>
 
       <div class="form-row">
@@ -154,6 +157,37 @@ export default async (req) => {
   </div>
 
   <script>
+    async function loadOrder() {
+      const orderNumber = document.getElementById('orderNumber').value;
+
+      if (!orderNumber) {
+        showStatus('Please enter an order number', 'error');
+        return;
+      }
+
+      showStatus('Loading order...', 'success');
+
+      try {
+        const res = await fetch('/api/get-order?orderNumber=' + orderNumber);
+
+        if (!res.ok) {
+          showStatus('Order not found', 'error');
+          return;
+        }
+
+        const order = await res.json();
+        document.getElementById('recipient').value = order.recipientName || '';
+        document.getElementById('occasion').value = order.occasion || '';
+        document.getElementById('lyrics').value = order.lyrics || '';
+        document.getElementById('prompt').value = order.style || '';
+        document.getElementById('title').value = order.title || order.recipientName + ' Song';
+
+        showStatus('✓ Order loaded', 'success');
+      } catch (err) {
+        showStatus('Error: ' + err.message, 'error');
+      }
+    }
+
     async function submitToSuno() {
       const orderNumber = document.getElementById('orderNumber').value;
       const lyrics = document.getElementById('lyrics').value;
