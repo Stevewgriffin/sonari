@@ -60,8 +60,12 @@ export default async (req) => {
 
     if (analyze.ok) {
       const song = await analyze.json()
-      console.log('Song data received:', !!song.lyrics, !!song.style)
-      if (song?.lyrics && song?.style) {
+      console.log('Song data received:', !!song.lyrics, !!song.style, 'error:', song.error)
+
+      // Check if response contains an error (even though status is 200)
+      if (song?.error) {
+        claudeError = song.error
+      } else if (song?.lyrics && song?.style) {
         lyrics = song.lyrics
         prompt = song.style
         songSection = `
