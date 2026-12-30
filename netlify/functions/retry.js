@@ -1,5 +1,6 @@
 export default async (req) => {
-  const orderNumber = req.url.searchParams.get('orderNumber')
+  const url = new URL(req.url, 'https://example.com')
+  const orderNumber = url.searchParams.get('orderNumber')
 
   if (!orderNumber) {
     return new Response(`
