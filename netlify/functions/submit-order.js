@@ -13,7 +13,9 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400 })
   }
 
-  console.log('Order received for:', order.recipientName)
+  // Generate UUID as order number
+  const orderNumber = crypto.randomUUID()
+  console.log('Order received for:', order.recipientName, 'Order #:', orderNumber)
 
   const {
     recipientName, relationship, gender, birthDecade, birthDate, occasion,
@@ -161,6 +163,7 @@ export default async (req) => {
   const adminHtml = `
     <div style="font-family: Georgia, serif; max-width: 640px; margin: 0 auto; padding: 32px; color: #1a1510; background: #ded7c7;">
       <h1 style="font-size: 1.8rem; color: #5a421a; margin-bottom: 4px;">📝 New Order: Ready for Approval</h1>
+      <p style="color: #4a4238; margin-bottom: 8px; font-size: 0.95rem;">Order # <strong>${orderNumber}</strong></p>
       <p style="color: #4a4238; margin-bottom: 32px; font-size: 0.95rem;">Submitted ${new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })} CT</p>
 
       <div style="background: #f5f1ea; border-left: 4px solid #5a421a; padding: 16px; margin-bottom: 24px;">
@@ -198,6 +201,7 @@ export default async (req) => {
   const customerHtml = `
     <div style="font-family: Georgia, serif; max-width: 640px; margin: 0 auto; padding: 32px; color: #1a1510; background: #ded7c7;">
       <h1 style="font-size: 1.8rem; color: #5a421a; margin-bottom: 4px;">✨ Thank you for your Sonari order!</h1>
+      <p style="color: #4a4238; margin-bottom: 8px; font-size: 0.95rem;"><strong>Order #:</strong> ${orderNumber}</p>
       <p style="color: #4a4238; margin-bottom: 32px;">We've received your song request and are creating something special for ${recipientName}.</p>
 
       <div style="background: #f5f1ea; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
@@ -278,7 +282,7 @@ export default async (req) => {
       console.log('Customer email sent')
     }
 
-    return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    return new Response(JSON.stringify({ ok: true, orderNumber }), { status: 200 })
   } catch (err) {
     console.error('Submit order error:', err.message)
     return new Response(JSON.stringify({ error: 'Server error', message: err.message }), { status: 500 })
