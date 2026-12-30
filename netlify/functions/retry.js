@@ -62,8 +62,19 @@ export default async (req) => {
     const supabaseUrl = process.env.supabaseurl
     const supabaseKey = process.env.supabase_api
 
+    console.log('DEBUG: supabaseUrl exists?', !!supabaseUrl, 'length:', supabaseUrl?.length)
+    console.log('DEBUG: supabaseKey exists?', !!supabaseKey, 'length:', supabaseKey?.length)
+    console.log('DEBUG: ALL ENV VARS:', Object.keys(process.env).filter(k => k.includes('supabase')))
+
     if (!supabaseUrl || !supabaseKey) {
-      return new Response(JSON.stringify({ error: 'Supabase not configured' }), { status: 500 })
+      return new Response(JSON.stringify({
+        error: 'Supabase not configured',
+        debug: {
+          hasUrl: !!supabaseUrl,
+          hasKey: !!supabaseKey,
+          envKeys: Object.keys(process.env).filter(k => k.toLowerCase().includes('supabase'))
+        }
+      }), { status: 500 })
     }
 
     // Fetch the order
