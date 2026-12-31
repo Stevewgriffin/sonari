@@ -22,7 +22,9 @@ export default async (req) => {
     )
 
     if (!res.ok) {
-      return new Response(JSON.stringify({ error: 'Failed to fetch from Supabase' }), { status: 500 })
+      const errorText = await res.text()
+      console.error('Supabase error:', res.status, errorText)
+      return new Response(JSON.stringify({ error: `Supabase error: ${res.status} - ${errorText}` }), { status: 500 })
     }
 
     const data = await res.json()
