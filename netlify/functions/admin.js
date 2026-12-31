@@ -105,7 +105,7 @@ export default async (req) => {
 </head>
 <body>
   <div class="container">
-    <h1>🎵 Sonari Admin</h1>
+    <h1>🎵 Sonari Admin [2026-12-30 21:45]</h1>
 
     <div class="info-box">
       <strong>Order Review & Suno Submission</strong><br>
