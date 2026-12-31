@@ -7,9 +7,12 @@ export default async (req) => {
   }
 
   try {
-    // TODO: Remove hardcoded values once Netlify env vars work
-    const supabaseUrl = process.env.supabaseurl || 'https://gpgsqzjvboueuwoklvyi.supabase.co'
-    const supabaseKey = process.env.supabase_api || 'sb_secret_M2jVYM6z4MEFLZcvXbqLAw_aZ-I8ymt'
+    const supabaseUrl = process.env.supabaseurl
+    const supabaseKey = process.env.supabase_api
+
+    if (!supabaseUrl || !supabaseKey) {
+      return new Response(JSON.stringify({ error: 'Supabase credentials not configured' }), { status: 500 })
+    }
 
     const res = await fetch(
       `${supabaseUrl}/rest/v1/orders?order_number=eq.${encodeURIComponent(orderNumber)}`,

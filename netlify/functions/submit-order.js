@@ -88,7 +88,7 @@ export default async (req) => {
     }
   } catch (analyzeErr) {
     claudeError = analyzeErr.message
-    console.error('Song generation failed:', claudeErr)
+    console.error('Song generation failed:', claudeError)
   }
 
   if (claudeError) {
@@ -122,9 +122,8 @@ export default async (req) => {
 
   // Save to Supabase
   try {
-    // TODO: Remove hardcoded values once Netlify env vars work
-    const supabaseUrl = process.env.supabaseurl || 'https://gpgsqzjvboueuwoklvyi.supabase.co'
-    const supabaseKey = process.env.supabase_api || 'sb_secret_M2jVYM6z4MEFLZcvXbqLAw_aZ-I8ymt'
+    const supabaseUrl = process.env.supabaseurl
+    const supabaseKey = process.env.supabase_api
 
     if (supabaseUrl && supabaseKey) {
       const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {
