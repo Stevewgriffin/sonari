@@ -91,6 +91,7 @@ Greeting:
 - cardIsFrom is the sign-off printed on the card. If it names several people, write as all of them, with "we".
 - Use only facts that are stated. Never add or guess names, dates, places, events, illnesses, relationships, beliefs or pronouns. If little is known, write something short and true.
 - For a tribute or memorial, be gentle and dignified. Do not state that anyone has died, how, or where they are now, unless the facts say so. No exclamation marks.
+- If the giver supplied a personal message, use its meaning as the emotional center of the greeting. Recognition is a clue about what they value, not a personality label.
 - Do not quote, summarise line by line or rewrite the lyrics. They are printed in full below the greeting.
 - No links, contact details, prices, hashtags, emojis or markdown.
 
@@ -121,10 +122,10 @@ const withoutContacts = (text) => String(text)
 
 /** Every fact a text request sends. No email, order number, link or account detail. */
 export function greetingFacts(record, source, from) {
-  const { relationship, feeling, gratitude, memory, signature, atBest } = record.formData
+  const { relationship, feeling, gratitude, memory, signature, atBest, personalMessage, recognition } = record.formData
   const facts = {
     recipient: source.recipientName, relationshipToGiver: relationship, occasion: source.occasion, giver: source.senderName, cardIsFrom: from,
-    feelingToLeave: feeling, whatTheGiverWantsToSay: gratitude, sharedMemory: memory, unmistakablyThem: signature, atTheirBest: atBest,
+    feelingToLeave: feeling, whatTheGiverWantsToSay: gratitude, personalMessage, meaningfulRecognition: recognition, sharedMemory: memory, unmistakablyThem: signature, atTheirBest: atBest,
     songTitle: source.title, songLyrics: source.lyrics,
   }
   return Object.fromEntries(Object.entries(facts).filter(([, value]) => value).map(([name, value]) => [name, withoutContacts(value).slice(0, 6_000)]))

@@ -24,7 +24,7 @@ for (const path of ['/admin', '/admin?utm_source=chatgpt.com', '/admin/', '/api/
 for (const path of [
   'get-order?orderNumber=00000000-0000-4000-8000-000000000000', 'orders', 'take-players', 'select-take', 'check-song-status', 'check-key', 'suno-connection',
   'retry-generation', 'submit-to-suno', 'create-song', 'download-song', 'test-email', 'analyze-submission',
-  'card', 'audio-mode', 'payments', 'card-preview', 'card-art?orderNumber=00000000-0000-4000-8000-000000000000&id=x', 'card-audio?orderNumber=00000000-0000-4000-8000-000000000000&id=x',
+  'card', 'audio-mode', 'payments', 'checkout-preview', 'card-preview', 'card-art?orderNumber=00000000-0000-4000-8000-000000000000&id=x', 'card-audio?orderNumber=00000000-0000-4000-8000-000000000000&id=x',
 ]) {
   test(`/api/${path} refuses a signed-out visitor`, async () => {
     assert.equal((await get(`/api/${path}`)).status, 401)

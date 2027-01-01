@@ -1,4 +1,5 @@
 import { adminPage } from '../lib/admin-auth.js'
+import { deployContext } from '../lib/runtime.js'
 import { CARD_CSS, CARD_HTML, CARD_JS, MODE_HTML } from '../lib/card-admin.js'
 
 export default adminPage(async () => {
@@ -224,6 +225,15 @@ ${CARD_CSS}  </style>
       <p id="moneyNote" style="margin-top: 12px;"></p>
     </details>
 
+    ${['deploy-preview', 'branch-deploy'].includes(deployContext()) ? `<section class="panel" aria-labelledby="checkoutPreviewHeading">
+      <h2 id="checkoutPreviewHeading">Test the customer checkout</h2>
+      <p class="muted">Review the customer experience without creating an order, song or sending email. A Stripe sandbox key is needed to open Stripe's actual payment page.</p>
+      <div class="actions" style="margin-top: 12px;">
+        <a href="/order/example" target="_blank" rel="noopener">View example order</a>
+        <button class="btn" id="checkoutPreviewButton" onclick="openCheckoutPreview()">Open Stripe test checkout</button>
+      </div>
+      <p id="checkoutPreviewMessage" role="status" style="margin-top: 12px;"></p>
+    </section>` : ''}
     <section class="order-form" id="review" aria-labelledby="reviewHeading">
       <h2 id="reviewHeading" tabindex="-1">Order Review</h2>
       <p class="muted" id="reviewNote" style="margin-bottom: 24px;">Choose an order above, or enter its number. CREATE asks you to confirm before anything is sent to Suno.</p>
@@ -311,7 +321,27 @@ ${MODE_HTML}  </div>
       loadMode();
       loadMoney();
       loadList();
+      const previewMessage = document.getElementById('checkoutPreviewMessage');
+      const outcome = new URLSearchParams(location.search).get('checkoutPreview');
+      if (previewMessage && outcome === 'returned') previewMessage.textContent = 'Returned from Stripe test checkout. No real payment or Sonari order was made.';
+      if (previewMessage && outcome === 'canceled') previewMessage.textContent = 'Stripe test checkout was canceled. No Sonari order was made.';
     });
+
+    async function openCheckoutPreview() {
+      const button = document.getElementById('checkoutPreviewButton');
+      const message = document.getElementById('checkoutPreviewMessage');
+      button.disabled = true;
+      message.textContent = 'Opening Stripe sandbox…';
+      try {
+        const res = await fetch('/api/checkout-preview', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok || !data.url) throw new Error(data.error || 'Stripe test checkout is unavailable.');
+        window.location.assign(data.url);
+      } catch (err) {
+        message.textContent = err.message;
+        button.disabled = false;
+      }
+    }
 
     const STATE_LABELS = {
       'unpaid': ['Waiting for payment', 'quiet'],

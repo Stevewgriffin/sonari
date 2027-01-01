@@ -20,6 +20,7 @@ const STEP_TITLES = [
 const INITIAL = {
   // Step 1 — The Recipient
   recipientName: '',
+  pronunciation: '',
   relationship: '',
   gender: '',
   birthDecade: '',
@@ -28,6 +29,9 @@ const INITIAL = {
   // Step 2 — Who They Are
   atBest: '',
   driver: '',
+  secondaryDriver: '',
+  pressureResponse: '',
+  recognition: '',
   hardTimes: '',
   signature: '',
   // Step 3 — The Moments
@@ -41,6 +45,7 @@ const INITIAL = {
   tempo: '',
   // Step 5 — The Gift
   feeling: '',
+  personalMessage: '',
   extras: '',
   senderName: '',
   email: '',
@@ -105,7 +110,7 @@ export default function Commission() {
   })
   const [data, setData] = useState(() => {
     const saved = localStorage.getItem('sonari-data')
-    return saved ? JSON.parse(saved) : INITIAL
+    try { return saved ? { ...INITIAL, ...JSON.parse(saved) } : INITIAL } catch { return INITIAL }
   })
   const [showMissing, setShowMissing] = useState(false)
   const [submitted, setSubmitted] = useState(false)

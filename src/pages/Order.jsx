@@ -6,18 +6,19 @@ import { usePageMeta } from '../utils/pageMeta'
 import '../home.css'
 
 const LABELS = {
-  recipientName: 'This song is for', relationship: 'Your relationship', gender: 'Gender', occasion: 'Occasion', birthDecade: 'Born in the', birthDate: 'Birth date',
-  atBest: 'At their best', driver: 'What drives them', hardTimes: 'In hard times', signature: 'Unmistakably them',
+  recipientName: 'This song is for', pronunciation: 'Name pronunciation', relationship: 'Your relationship', gender: 'Gender', occasion: 'Occasion', birthDecade: 'Born in the', birthDate: 'Birth date',
+  atBest: 'At their best', driver: 'What gives them energy', secondaryDriver: 'What else matters', pressureResponse: 'When plans change', recognition: 'Words that mean most', hardTimes: 'In hard times', signature: 'Unmistakably them',
   memory: 'A shared moment', hardSeason: 'A hard season', gratitude: 'What you want them to know',
-  vocalStyle: 'Voice', vocalGender: 'Singer', genre: 'Style of music', tempo: 'Pace', feeling: 'How it should feel', extras: 'Anything else', senderName: 'From', email: 'Your email',
+  vocalStyle: 'Voice', vocalGender: 'Singer', genre: 'Style of music', tempo: 'Pace', feeling: 'How it should feel', personalMessage: 'What you most want to say', extras: 'Anything else', senderName: 'From', email: 'Your email',
 }
 const GENDER_WORDS = { f: 'Female', m: 'Male' }
-const WORDS = { driver: { ambition: 'Ambition', approval: 'Approval', appetite: 'Appetite' }, gender: GENDER_WORDS, vocalGender: GENDER_WORDS }
+const DRIVER_WORDS = { ambition: 'Purpose and progress', approval: 'Relationships and belonging', appetite: 'Experiences and memories' }
+const WORDS = { driver: DRIVER_WORDS, secondaryDriver: DRIVER_WORDS, gender: GENDER_WORDS, vocalGender: GENDER_WORDS }
 
 // /order/example shows this page to anyone, with made-up answers and no server.
 const EXAMPLE = {
   state: 'pending', paid: false, mode: 'example', recipientName: 'Robin', occasion: 'Retirement',
-  answers: { recipientName: 'Robin', relationship: 'Colleague', gender: 'f', occasion: 'Retirement', birthDecade: '1960s', atBest: 'Explaining hard things simply', driver: 'approval', signature: 'A pencil behind one ear', memory: 'The night we finished the model by torchlight', gratitude: 'You made all of us better at this', vocalStyle: 'Folk & Acoustic Storyteller', genre: 'Acoustic folk', tempo: 'Warm and tender', feeling: 'Celebrated and honored', senderName: 'The whole team', email: 'you@example.com' },
+  answers: { recipientName: 'Robin', relationship: 'Colleague', gender: 'f', occasion: 'Retirement', birthDecade: '1960s', atBest: 'Explaining hard things simply', driver: 'approval', secondaryDriver: 'ambition', recognition: 'You matter to us more than you know.', personalMessage: 'You never gave up on us, and we will never forget that.', signature: 'A pencil behind one ear', memory: 'The night we finished the model by torchlight', gratitude: 'You made all of us better at this', vocalStyle: 'Folk & Acoustic Storyteller', genre: 'Acoustic folk', tempo: 'Warm and tender', feeling: 'Celebrated and honored', senderName: 'The whole team', email: 'you@example.com' },
 }
 const EXAMPLE_PAID = { ...EXAMPLE, state: 'paid', paid: true, stage: 'creating', reference: 'SC-20270101-0001', paidAt: '2027-01-01T18:00:00.000Z' }
 

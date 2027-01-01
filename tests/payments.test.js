@@ -32,6 +32,7 @@ globalThis.fetch = async (input, init = {}) => {
 
 const load = async (name) => (await import(`../netlify/functions/${name}.js`)).default
 const submit = await load('submit-order'), alias = await load('create-order'), checkout = await load('checkout'), webhook = await load('stripe-webhook')
+const checkoutPreview = await load('checkout-preview')
 const orders = await load('orders'), getOrder = await load('get-order'), retry = await load('retry-generation'), create = await load('submit-to-suno'), totals = await load('payments')
 const { readOrder, listOrders, updateOrder } = await import('../netlify/lib/order-store.js')
 const { AMOUNT, paymentMode } = await import('../netlify/lib/payments.js')
@@ -358,4 +359,38 @@ test('no key, secret or Stripe library reaches the browser code', async () => {
   const files = (await readdir(new URL('../src/', import.meta.url), { recursive: true, withFileTypes: true })).filter((f) => f.isFile())
   for (const f of files) assert.doesNotMatch(await readFile(join(f.parentPath, f.name), 'utf8'), /STRIPE_|SONARI_PAYMENTS|sk_(test|live)|whsec|from 'stripe'|card.?number"/i, f.name)
   assert.ok(SECRET)
+})
+
+test('standalone Stripe checkout preview cannot create a Sonari order or spend real money', async () => {
+  const url = 'https://deploy-preview-1--sonari.netlify.app/api/checkout-preview'
+  globalThis.Netlify.context.site = { name: 'sonari' }
+  const request = (who = ADMIN, origin = new URL(url).origin, method = 'POST') =>
+    checkoutPreview(new Request(url, { method, headers: { origin } }), who)
+  const before = (await listOrders()).length
+  assert.equal((await request(null)).status, 401)
+  assert.equal((await request(ADMIN, 'https://other.test')).status, 403)
+  assert.equal((await request(ADMIN, new URL(url).origin, 'GET')).status, 405)
+  process.env.STRIPE_SECRET_KEY = 'sk_live_fake'
+  assert.equal((await request()).status, 503)
+  useStripe('test')
+  globalThis.Netlify.context.deploy.context = 'production'
+  assert.equal((await request()).status, 403)
+  globalThis.Netlify.context.deploy.context = 'deploy-preview'
+  assert.equal(stripe.created.length, 0)
+  // The owner can test the checkout even with the customer checkout disabled.
+  delete process.env.SONARI_PAYMENTS
+  const response = await request()
+  assert.equal(response.status, 200)
+  assert.match((await response.json()).url, /^https:\/\/checkout\.stripe\.com\//)
+  const { body, session } = stripe.created[0]
+  assert.equal(session.amount_total, AMOUNT)
+  assert.equal(body.client_reference_id, undefined)
+  assert.equal(body['metadata[sonari_order]'], undefined)
+  assert.equal(body['payment_intent_data[metadata][sonari_order]'], undefined)
+  assert.equal(body.customer_email, undefined)
+  useStripe('test')
+  assert.equal(await send('checkout.session.completed', stripe.pay(session.id)), 200)
+  assert.equal((await listOrders()).length, before)
+  assert.equal(claude, 0)
+  assert.equal(mail.length, 0)
 })

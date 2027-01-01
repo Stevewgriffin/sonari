@@ -30,6 +30,16 @@ A key from the wrong mode closes ordering instead of being used. There is no pub
 
 A restricted key (`rk_`) is safer than a full secret key. It needs: Checkout Sessions **write**; PaymentIntents, Charges, Balance transactions and Disputes **read**. Try it in test mode first: Stripe names any permission that is missing in its request log.
 
+## Review checkout without creating a song or order
+
+On a Netlify Deploy Preview, sign in to `/admin` and find **Test the customer checkout**.
+**View example order** opens the fictional Sonari review page without any Stripe setup.
+**Open Stripe test checkout** opens Stripe’s genuine $19.99 sandbox payment page, not an imitation.
+Add only a sandbox `STRIPE_SECRET_KEY` scoped to Deploy Previews (Checkout Sessions write permission), then redeploy.
+No webhook or payment mode change is needed for this independent demonstration.
+Use Stripe’s test card only; no real card or real money. The demonstration has no order ID or fulfillment metadata,
+so even a completed test payment cannot create an order, send a Sonari email or start lyrics or song generation.
+
 ## Test mode, step by step
 
 1. Create a Stripe account. A test environment (sandbox) works before the business is verified.

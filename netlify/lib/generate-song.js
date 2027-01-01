@@ -23,6 +23,7 @@ function eraFromDecade(birthDecade) {
   if (Number.isNaN(decadeStart)) return null
   const formativeStart = decadeStart + 17
   const formativeEnd = decadeStart + 25
+  if (formativeStart > new Date().getUTCFullYear()) return null
   const midpoint = Math.floor((formativeStart + formativeEnd) / 2)
   const match = ERAS.find(e => midpoint >= e.start && midpoint <= e.end)
   return {
@@ -107,6 +108,8 @@ The two instrumental sections contain no lyrics — put the bracketed tag on its
 LYRIC CONTENT — non-negotiable:
 - Reference specific real moments and details from the brief, not generic sentiments. A real shared memory, a real hard season, a real piece of gratitude. Generic lines betray the gift.
 - Reflect the recipient's dominant driver: if Ambition, celebrate what they have built and where they are going; if Approval, make them feel deeply seen and deeply belonging; if Appetite, celebrate the joy and richness they bring to life.
+- Treat the selected driver, secondary driver, pressure response, and meaningful recognition as clues, not a diagnosis or fixed type. Favor the real stories when clues differ. Never use the driver labels in the lyrics. Do not invent experiences, fears, wishes, or hardship.
+- If the giver supplied a personal message, make its meaning the emotional heart of the chorus, naturally in their own voice; use plural perspective when the song is from multiple people. Respect any pronunciation hint without replacing the printed spelling. Write an entirely original song, without borrowing recognizable melodies, hooks or lyrics from existing music.
 - Match the emotional tone to the gift intention the giver selected. Don't write a funeral dirge when they asked for celebration, and don't write fireworks when they asked for tender.
 
 TITLE:
@@ -119,11 +122,11 @@ Return your answer by calling the write_song tool.`
 
 export function buildBrief(order) {
   const {
-    recipientName, relationship, gender, birthDecade, birthDate, occasion,
-    atBest, driver, hardTimes, signature,
+    recipientName, pronunciation, relationship, gender, birthDecade, birthDate, occasion,
+    atBest, driver, secondaryDriver, pressureResponse, recognition, hardTimes, signature,
     memory, hardSeason, gratitude,
     vocalStyle, vocalGender, genre, tempo,
-    feeling, extras, senderName,
+    feeling, personalMessage, extras, senderName,
   } = order
 
   const era = eraFromDecade(birthDecade)
@@ -137,6 +140,7 @@ export function buildBrief(order) {
     `# Recipient brief`,
     ``,
     `**Recipient:** ${recipientName || '—'}`,
+    pronunciation ? `**Name pronunciation (keep original spelling in lyrics):** ${pronunciation}` : null,
     `**Relationship to giver:** ${relationship || '—'}`,
     `**Occasion:** ${occasion || '—'}`,
     `**Gender:** ${gender === 'm' ? 'male' : gender === 'f' ? 'female' : '—'}`,
@@ -147,6 +151,9 @@ export function buildBrief(order) {
     `## Who they are`,
     `**At their best:** ${atBest || '—'}`,
     `**Primary driver:** ${driverLabel}`,
+    DRIVER_LABEL[secondaryDriver] && secondaryDriver !== driver ? `**Secondary driver:** ${DRIVER_LABEL[secondaryDriver]}` : null,
+    pressureResponse ? `**Typical response when plans change:** ${pressureResponse}` : null,
+    recognition ? `**Recognition that would mean most:** ${recognition}` : null,
     `**When life gets hard:** ${hardTimes || '—'}`,
     `**Unmistakably them:** ${signature || '—'}`,
     ``,
@@ -163,6 +170,7 @@ export function buildBrief(order) {
     ``,
     `## The gift`,
     `**Feeling to leave them with:** ${feeling || '—'}`,
+    personalMessage ? `**Personal message at the heart of the gift:** ${personalMessage}` : null,
     extras ? `**Anything else:** ${extras}` : null,
     `**From:** ${senderName || '—'}`,
   ].filter(Boolean).join('\n')

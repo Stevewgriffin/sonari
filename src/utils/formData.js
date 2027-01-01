@@ -1,12 +1,13 @@
 // --- Occasions ---
 export const OCCASIONS = [
   'Birthday', 'Anniversary', 'Wedding', 'Graduation',
-  'Retirement', 'Just Because', 'Tribute / Memorial', 'Celebration',
+  'Retirement', 'Valentine’s Day', 'Gratitude', 'Encouragement',
+  'Professional Recognition', 'Just Because', 'Tribute / Memorial', 'Celebration',
 ]
 
 // --- Birth decades (drives sonic-era selection) ---
 export const BIRTH_DECADES = [
-  '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s',
+  '1920s', '1930s', '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', '2010s', '2020s',
 ]
 
 // --- Gender (feeds Suno vocalGender) ---
@@ -56,16 +57,30 @@ export const RELATIONSHIPS = [
 export const DRIVERS = [
   {
     id: 'ambition',
-    label: "They're most driven by achieving things and moving toward their goals.",
+    label: "They come alive when building something, solving a problem or reaching a goal.",
   },
   {
     id: 'approval',
-    label: "They're most driven by people — belonging, being loved, being accepted.",
+    label: "They come alive when bringing people together, supporting others or feeling a sense of belonging.",
   },
   {
     id: 'appetite',
-    label: "They're most driven by enjoying life — experiences, pleasures, the good things.",
+    label: "They come alive through new experiences, shared adventures and the richness of everyday life.",
   },
+]
+
+// Optional clues, not a personality assessment.
+export const PRESSURE_RESPONSES = [
+  'They look for a solution or a next step.',
+  'They reach for people they trust or try to keep everyone together.',
+  'They seek comfort, a change of scenery or a familiar experience.',
+  'It depends on the situation.',
+]
+export const RECOGNITION = [
+  'Look at what you have accomplished.',
+  'You matter to us more than you know.',
+  'Life is richer because of you.',
+  'Something else — I will describe it in my own words.',
 ]
 
 // --- Tempo ---

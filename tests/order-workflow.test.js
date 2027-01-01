@@ -153,7 +153,7 @@ test('success: stores, generates in-process and marks ready', async () => {
 })
 
 test('sends the original model, prompts and brief to Claude', async () => {
-  await post(submit, BRIEF)
+  await post(submit, { ...BRIEF, pronunciation: 'RO-bin', secondaryDriver: 'appetite', pressureResponse: 'Find a next step', recognition: 'Life is richer because of you.', personalMessage: 'You made our days brighter.' })
   const { body, path } = claudeCalls()[0]
   assert.equal(path, '/ai/v1/messages')
   assert.equal(body.model, 'claude-opus-5-6')
@@ -161,6 +161,11 @@ test('sends the original model, prompts and brief to Claude', async () => {
   assert.equal(body.tools[0].name, 'write_song')
   assert.match(body.messages[0].content, /the balcony/)
   assert.match(body.messages[0].content, /clear bright soprano/)
+  assert.match(body.messages[0].content, /RO-bin/)
+  assert.match(body.messages[0].content, /Secondary driver:.*Appetite/)
+  assert.match(body.messages[0].content, /Find a next step/)
+  assert.match(body.messages[0].content, /Life is richer because of you/)
+  assert.match(body.messages[0].content, /You made our days brighter/)
   assert.doesNotMatch(body.messages[0].content, /customer@example/)
 })
 
