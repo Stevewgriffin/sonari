@@ -16,6 +16,13 @@ export default function StepRecipient({ data, onChange }) {
       </div>
 
       <div className="field">
+        <label htmlFor="pronunciation">How is their name pronounced? (optional)</label>
+        <input id="pronunciation" type="text" maxLength={120} value={data.pronunciation}
+          onChange={e => onChange({ pronunciation: e.target.value })}
+          placeholder="e.g. Niamh sounds like Neev" />
+      </div>
+
+      <div className="field">
         <label>What is your relationship to them?</label>
         <select
           value={data.relationship}

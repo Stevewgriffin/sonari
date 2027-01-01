@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Logo } from '../components/SiteFrame'
+import { OFFER, PRICE } from '../data/offer'
+import { usePageMeta } from '../utils/pageMeta'
 import StepRecipient from '../components/IntakeForm/StepRecipient'
 import StepCharacter from '../components/IntakeForm/StepCharacter'
 import StepMoments from '../components/IntakeForm/StepMoments'
@@ -17,6 +20,7 @@ const STEP_TITLES = [
 const INITIAL = {
   // Step 1 — The Recipient
   recipientName: '',
+  pronunciation: '',
   relationship: '',
   gender: '',
   birthDecade: '',
@@ -25,6 +29,9 @@ const INITIAL = {
   // Step 2 — Who They Are
   atBest: '',
   driver: '',
+  secondaryDriver: '',
+  pressureResponse: '',
+  recognition: '',
   hardTimes: '',
   signature: '',
   // Step 3 — The Moments
@@ -38,6 +45,7 @@ const INITIAL = {
   tempo: '',
   // Step 5 — The Gift
   feeling: '',
+  personalMessage: '',
   extras: '',
   senderName: '',
   email: '',
@@ -76,19 +84,44 @@ function getMissing(step, data) {
   return m
 }
 
+// Identifies one submission, so sending it again can't create a second order.
+// Cleared whenever the answers change. Built from getRandomValues because
+// crypto.randomUUID is missing on pages served without HTTPS.
+const SUBMISSION_KEY = 'sonari-submission'
+function getSubmissionId() {
+  let id = localStorage.getItem(SUBMISSION_KEY)
+  if (!id) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    bytes[6] = (bytes[6] & 0x0f) | 0x40
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+    id = hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+    localStorage.setItem(SUBMISSION_KEY, id)
+  }
+  return id
+}
+
 export default function Commission() {
   const navigate = useNavigate()
+  usePageMeta('Create a Sonari: A Song Written for One Person', `Tell us their story. ${OFFER} ${PRICE}.`)
   const [step, setStep] = useState(() => {
     const saved = localStorage.getItem('sonari-step')
     return saved ? parseInt(saved, 10) : 0
   })
   const [data, setData] = useState(() => {
     const saved = localStorage.getItem('sonari-data')
-    return saved ? JSON.parse(saved) : INITIAL
+    try { return saved ? { ...INITIAL, ...JSON.parse(saved) } : INITIAL } catch { return INITIAL }
   })
   const [showMissing, setShowMissing] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState(null)
+  // How this site takes orders. The server decides again when the form is sent.
+  const [mode, setMode] = useState(null)
+  useEffect(() => {
+    fetch('/api/checkout').then((res) => res.json()).then((data) => setMode(data.mode)).catch(() => {})
+  }, [])
+  const paying = mode === 'test' || mode === 'live'
 
   useEffect(() => {
     localStorage.setItem('sonari-step', step)
@@ -98,7 +131,7 @@ export default function Commission() {
     localStorage.setItem('sonari-data', JSON.stringify(data))
   }, [data])
 
-  const update = (fields) => { setData(prev => ({ ...prev, ...fields })); setShowMissing(false) }
+  const update = (fields) => { setData(prev => ({ ...prev, ...fields })); setShowMissing(false); setSubmitError(null); localStorage.removeItem(SUBMISSION_KEY) }
 
   const missing = getMissing(step, data)
   const canAdvance = missing.length === 0
@@ -111,27 +144,43 @@ export default function Commission() {
     window.scrollTo(0, 0)
   }
   const prev = () => { if (step > 0) { setStep(s => s - 1); setShowMissing(false); window.scrollTo(0, 0) } }
-  const resetForm = () => { if (confirm('Clear all your answers and start over?')) { setStep(0); setData(INITIAL); setShowMissing(false); localStorage.removeItem('sonari-step'); localStorage.removeItem('sonari-data'); window.scrollTo(0, 0) } }
+  const resetForm = () => { if (confirm('Clear all your answers and start over?')) { setStep(0); setData(INITIAL); setShowMissing(false); setSubmitError(null); localStorage.removeItem(SUBMISSION_KEY); localStorage.removeItem('sonari-step'); localStorage.removeItem('sonari-data'); window.scrollTo(0, 0) } }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!canAdvance) { setShowMissing(true); return }
     if (submitting || submitted) return
     setSubmitting(true)
-    const order = { ...data, submittedAt: new Date().toISOString() }
-    // Flip to the confirmation screen immediately; the backend chain (email +
-    // Claude + APIPASS) can take 15-20s, and blocking the UI that long makes
-    // users think the form is broken. Fire the request and let it finish
-    // independently.
-    fetch('/api/submit-order', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(order),
-      keepalive: true,
-    }).catch(err => console.error('Submit error:', err))
+    setSubmitError(null)
+    const order = { ...data, submissionId: getSubmissionId(), submittedAt: new Date().toISOString() }
+    // The server answers as soon as the order is stored; lyrics and emails
+    // continue in the background. Answers are kept until that is confirmed.
+    try {
+      const res = await fetch('/api/submit-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order),
+        keepalive: true,
+      })
+      const result = await res.json()
+      if (result.code === 'closed') {
+        setSubmitError(result.error)
+        setSubmitting(false)
+        return
+      }
+      if (!res.ok || !result.ok) throw new Error(`HTTP ${res.status}`)
+      // Saved, not paid. The answers stay here until the order is, in case they change.
+      if (result.next) return navigate(result.next)
+    } catch (err) {
+      console.error('Submit error:', err)
+      setSubmitError("We couldn't confirm your request was saved. Your answers are still here, so please try again.")
+      setSubmitting(false)
+      return
+    }
     setSubmitted(true)
     setSubmitting(false)
     localStorage.removeItem('sonari-step')
     localStorage.removeItem('sonari-data')
+    localStorage.removeItem(SUBMISSION_KEY)
     window.scrollTo(0, 0)
   }
 
@@ -140,7 +189,7 @@ export default function Commission() {
       <div style={{ minHeight: '100vh', paddingTop: 20 }}>
         <div className="container">
           <div className="form-header">
-            <div className="wordmark">Sonari</div>
+            <Logo />
           </div>
           <div style={{ textAlign: 'center', padding: '48px 0' }}>
             <div style={{ fontSize: '3rem', marginBottom: 16 }}>♪</div>
@@ -170,10 +219,17 @@ export default function Commission() {
       <div className="container">
         {/* Header */}
         <div className="form-header">
-          <div className="wordmark">Sonari</div>
+          <Logo />
           <h1>{STEP_TITLES[step]}</h1>
           <div className="subtitle">Step {step + 1} of 5</div>
         </div>
+
+        <div className="offer">
+          <strong>{PRICE}</strong>
+          <p>{OFFER} You are not charged when you send this form.{paying && ' You review your order and pay on the next page.'}</p>
+        </div>
+
+        {mode === 'closed' && <p className="missing-hint" role="status">We are not taking orders just yet. You can fill in the form, and your answers are saved in this browser.</p>}
 
         {/* Progress dots */}
         <div className="step-progress">
@@ -190,12 +246,18 @@ export default function Commission() {
         {step === 1 && <StepCharacter data={data} onChange={update} />}
         {step === 2 && <StepMoments data={data} onChange={update} />}
         {step === 3 && <StepSound data={data} onChange={update} />}
-        {step === 4 && <StepGift data={data} onChange={update} />}
+        {step === 4 && <StepGift data={data} onChange={update} beta={mode === 'beta'} />}
 
         {/* Missing fields hint */}
         {showMissing && missing.length > 0 && (
           <div className="missing-hint">
             Please complete: {missing.join(', ')}
+          </div>
+        )}
+
+        {submitError && (
+          <div className="missing-hint" role="alert">
+            {submitError}
           </div>
         )}
 
@@ -213,7 +275,7 @@ export default function Commission() {
             </button>
           ) : (
             <button className="btn btn-gold" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? 'Sending…' : 'Request My Sonari (Beta)'}
+              {submitting ? 'Sending…' : paying ? 'Review My Order' : mode === 'closed' ? 'Send My Order' : 'Request My Sonari (Beta)'}
             </button>
           )}
         </div>

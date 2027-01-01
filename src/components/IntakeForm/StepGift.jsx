@@ -1,6 +1,6 @@
 import { FEELINGS } from '../../utils/formData'
 
-export default function StepGift({ data, onChange }) {
+export default function StepGift({ data, onChange, beta }) {
   const name = data.recipientName?.trim() || 'them'
 
   return (
@@ -23,6 +23,14 @@ export default function StepGift({ data, onChange }) {
       </div>
 
       <div className="field">
+        <label htmlFor="personalMessage">If you could tell {name} one thing that you've never quite found the words to say, what would it be? (optional)</label>
+        <textarea id="personalMessage" value={data.personalMessage}
+          onChange={e => onChange({ personalMessage: e.target.value })}
+          placeholder="In your own words. This can become the heart of the song and greeting."
+          maxLength={2000} rows={4} />
+      </div>
+
+      <div className="field">
         <label>Is there anything else we should know?</label>
         <textarea
           value={data.extras}
@@ -33,12 +41,12 @@ export default function StepGift({ data, onChange }) {
       </div>
 
       <div className="field">
-        <label>Your name</label>
+        <label>Who is this Sonari from?</label>
         <input
           type="text"
           value={data.senderName}
           onChange={e => onChange({ senderName: e.target.value })}
-          placeholder="Your first name"
+          placeholder="e.g. Steve, or Anna, Ben and Chris"
         />
       </div>
 
@@ -51,7 +59,7 @@ export default function StepGift({ data, onChange }) {
           placeholder="you@example.com"
         />
         <p style={{ fontSize: 13, color: 'var(--cream-muted)', marginTop: 8 }}>
-          So we can deliver the finished song to you. No payment required during beta.
+          So we can deliver the finished song to you.{beta && ' No payment required during beta.'}
         </p>
       </div>
     </div>

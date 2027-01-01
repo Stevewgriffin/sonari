@@ -25,7 +25,7 @@ export default function AssessmentTest() {
   return (
     <div style={{ minHeight: '100vh', padding: '40px 20px', background: '#1a1a1a', color: '#faf6f1' }}>
       <div style={{ maxWidth: 600, margin: '0 auto' }}>
-        <h1 style={{ fontFamily: 'Georgia, serif', fontSize: '2rem', marginBottom: 32 }}>AlignIQ Assessment Test</h1>
+        <h1 style={{ color: '#faf6f1', fontFamily: 'Georgia, serif', fontSize: '2rem', marginBottom: 32 }}>AlignIQ Assessment Test</h1>
 
         <div style={{ marginBottom: 32 }}>
           <label style={{ display: 'block', marginBottom: 12 }}>
@@ -108,7 +108,7 @@ export default function AssessmentTest() {
         )}
 
         <div style={{ marginTop: 40, padding: 24, background: '#2a2a2a', borderRadius: 8, fontSize: '0.9rem' }}>
-          <h3 style={{ marginTop: 0 }}>Test Info:</h3>
+          <h3 style={{ color: '#faf6f1', marginTop: 0 }}>Test Info:</h3>
           <ul>
             <li>Select an age range and click "Start Assessment" to test the component</li>
             <li>Each age range loads a different contextualized question bank</li>

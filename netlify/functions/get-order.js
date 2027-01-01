@@ -1,64 +1,63 @@
-export default async (req) => {
-  const url = new URL(req.url || `http://localhost${req.path || ''}`, process.env.URL || 'http://localhost')
-  const orderNumber = url.searchParams.get('orderNumber')
+import { adminOnly } from '../lib/admin-auth.js'
+import { effectiveState } from '../lib/generate-order.js'
+import { STATUS, normalizeOrderNumber, readOrder } from '../lib/order-store.js'
+import { paymentView } from '../lib/payments.js'
+import { json } from '../lib/runtime.js'
+import { songState } from '../lib/song-order.js'
+import { findSupabaseOrder, supabaseConfigured } from '../lib/supabase.js'
 
-  if (!orderNumber) {
-    return new Response(JSON.stringify({ error: 'orderNumber required' }), { status: 400 })
-  }
+export default adminOnly(async (req) => {
+  const orderNumber = new URL(req.url, 'http://localhost').searchParams.get('orderNumber')?.trim()
+  if (!orderNumber) return json({ error: 'orderNumber required' }, 400)
 
   try {
-    const supabaseUrl = process.env.supabaseurl
-    const supabaseKey = process.env.supabase_api
-
-    if (!supabaseUrl || !supabaseKey) {
-      return new Response(JSON.stringify({ error: 'Supabase credentials not configured' }), { status: 500 })
+    const id = normalizeOrderNumber(orderNumber)
+    const stored = id && (await readOrder(id))
+    if (stored) {
+      const { record } = stored
+      const { recipientName, occasion, gender, vocalStyle, genre, tempo } = record.formData
+      const state = effectiveState(record)
+      return json({
+        orderNumber: id,
+        recipientName, occasion, gender, vocalStyle, genre, tempo,
+        lyrics: record.lyrics,
+        style: record.style,
+        title: record.title,
+        ...state,
+        canRetry: state.status === STATUS.FAILED,
+        ...songState(record),
+        reference: record.reference ?? null,
+        createdAt: record.createdAt,
+        payment: paymentView(record.payment),
+      })
     }
 
-    const res = await fetch(
-      `${supabaseUrl}/rest/v1/orders?order_number=eq.${encodeURIComponent(orderNumber)}`,
-      {
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`,
-        },
-      }
-    )
+    // Orders saved before Netlify storage was added live only in Supabase.
+    if (!supabaseConfigured()) return json({ error: 'Order not found' }, 404)
+    const row = await findSupabaseOrder(orderNumber)
+    if (!row) return json({ error: 'Order not found' }, 404)
 
-    if (!res.ok) {
-      const errorText = await res.text()
-      console.error('Supabase error:', res.status, errorText)
-      return new Response(JSON.stringify({ error: `Supabase error: ${res.status} - ${errorText}` }), { status: 500 })
-    }
-
-    const data = await res.json()
-
-    if (!data || data.length === 0) {
-      return new Response(JSON.stringify({ error: 'Order not found' }), { status: 404 })
-    }
-
-    const order = data[0]
-
-    // Map Supabase columns to expected format
-    return new Response(JSON.stringify({
-      orderNumber: order.order_number,
-      recipientName: order.recipient_name,
-      occasion: order.occasion,
-      gender: order.gender,
-      vocalStyle: order.vocal_style,
-      genre: order.genre,
-      tempo: order.tempo,
-      lyrics: order.lyrics,
-      style: order.style,
-      title: order.title,
-      status: order.status,
-    }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    // Those rows say 'awaiting-approval' even when generation failed.
+    const failed = !row.lyrics || !row.style
+    return json({
+      orderNumber: row.order_number,
+      recipientName: row.recipient_name,
+      occasion: row.occasion,
+      gender: row.gender,
+      vocalStyle: row.vocal_style,
+      genre: row.genre,
+      tempo: row.tempo,
+      lyrics: row.lyrics,
+      style: row.style,
+      title: row.title,
+      status: failed ? STATUS.FAILED : row.status,
+      generationError: failed ? 'No lyrics were generated, and the full brief was not stored for this older order.' : null,
+      canRetry: false,
     })
   } catch (err) {
     console.error('Error reading order:', err.message)
-    return new Response(JSON.stringify({ error: 'Order not found: ' + err.message }), { status: 404 })
+    return json({ error: 'Order storage is unavailable. Please try again.' }, 500)
   }
-}
+})
 
 export const config = { path: '/api/get-order' }
