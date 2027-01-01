@@ -1,3 +1,19 @@
+/* These pages are dark. The site's own colors are for light ones. */
+.assessment-container,
+.assessment-page {
+  --cream: #faf6f1;
+  --cream-muted: #cfc8be;
+  --cream-dim: rgba(250, 246, 241, 0.12);
+  --gold: #d4af37;
+}
+.assessment-container p,
+.assessment-page p,
+.assessment-page .field label,
+.assessment-container .btn-outline,
+.assessment-page .btn-outline { color: #e6dfd5; }
+.assessment-page .field input,
+.assessment-page .field select { color: #322820; }
+
 .assessment-container {
   min-height: 100vh;
   padding-top: 20px;

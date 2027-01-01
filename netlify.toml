@@ -3,13 +3,43 @@
   publish = "dist"
   functions = "netlify/functions"
 
-# submit-order and analyze-submission orchestrate a Claude API call that
-# routinely runs 10-20s; the default 10s timeout cuts them off mid-chain.
+# These functions wait on a Claude call that usually takes 10-20s and is allowed
+# up to 45s (see netlify/lib/generate-song.js), then save and email the result.
 [functions."submit-order"]
-  timeout = 26
+  timeout = 60
+
+[functions."create-order"]
+  timeout = 60
+
+[functions."retry-generation"]
+  timeout = 60
 
 [functions."analyze-submission"]
-  timeout = 26
+  timeout = 60
+
+[functions."submit-to-suno"]
+  timeout = 60
+
+[functions."create-song"]
+  timeout = 60
+
+# Renewing the sign-in and reading the tool list can take several requests.
+[functions."suno-connection"]
+  timeout = 60
+
+[functions."check-song-status"]
+  timeout = 60
+
+# Waits up to 45s for ChatGPT to write a greeting (see netlify/lib/card-ai.js).
+[functions."card"]
+  timeout = 60
+
+# Asks Stripe, and after the first proof of payment writes the lyrics.
+[functions."checkout"]
+  timeout = 60
+
+[functions."stripe-webhook"]
+  timeout = 60
 
 [dev]
   command = "npm run dev"

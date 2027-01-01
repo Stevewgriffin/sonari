@@ -1,6 +1,6 @@
 import { FEELINGS } from '../../utils/formData'
 
-export default function StepGift({ data, onChange }) {
+export default function StepGift({ data, onChange, beta }) {
   const name = data.recipientName?.trim() || 'them'
 
   return (
@@ -51,7 +51,7 @@ export default function StepGift({ data, onChange }) {
           placeholder="you@example.com"
         />
         <p style={{ fontSize: 13, color: 'var(--cream-muted)', marginTop: 8 }}>
-          So we can deliver the finished song to you. No payment required during beta.
+          So we can deliver the finished song to you.{beta && ' No payment required during beta.'}
         </p>
       </div>
     </div>

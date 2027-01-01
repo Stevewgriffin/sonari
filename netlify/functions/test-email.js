@@ -3,7 +3,9 @@
  * Just send email to verify Resend is working
  */
 
-export default async (req) => {
+import { adminOnly } from '../lib/admin-auth.js'
+
+export default adminOnly(async (req) => {
   console.log('test-email called')
 
   if (req.method !== 'POST') {
@@ -44,6 +46,6 @@ export default async (req) => {
     console.error('Error:', err.message)
     return new Response(JSON.stringify({ error: err.message }), { status: 500 })
   }
-}
+})
 
 export const config = { path: '/api/test-email' }

@@ -1,48 +1,42 @@
 /**
- * Check song generation status
+ * GET /api/check-song-status?orderNumber=...
  *
- * GET /api/check-song-status?orderNumber=42
- *
- * Called by dashboard to check if Suno is done generating.
- * Checks your Suno library for the song.
+ * Asks Suno about a song it accepted, and saves the answer. Never creates or
+ * downloads anything.
  */
+import { adminOnly } from '../lib/admin-auth.js'
+import { normalizeOrderNumber, readOrder } from '../lib/order-store.js'
+import { json } from '../lib/runtime.js'
+import { SONG, refreshSong, songState } from '../lib/song-order.js'
 
-export default async (req) => {
-  if (req.method !== 'GET') {
-    return new Response('Method not allowed', { status: 405 })
-  }
+const MESSAGES = {
+  [SONG.SUBMITTING]: 'This order is being sent to Suno.',
+  [SONG.GENERATING]: 'Suno is making this song.',
+  [SONG.COMPLETE]: 'The song is ready.',
+}
 
-  const url = new URL(req.url, 'https://example.com')
-  const orderNumber = url.searchParams.get('orderNumber')
+export default adminOnly(async (req) => {
+  if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 })
 
-  if (!orderNumber) {
-    return new Response(JSON.stringify({ error: 'orderNumber required' }), { status: 400 })
-  }
+  const orderNumber = normalizeOrderNumber(new URL(req.url, 'http://localhost').searchParams.get('orderNumber'))
+  if (!orderNumber) return json({ error: 'A valid order number is required.' }, 400)
 
   try {
-    // Conservative approach: always report "generating"
-    // Better to say it's still generating than to claim it's ready when it's not
-    // Once songs are actually ready in Suno, manually check and download them
-
-    const response = {
+    const stored = await readOrder(orderNumber)
+    if (!stored) return json({ error: 'Order not found' }, 404)
+    const { record, notice } = await refreshSong(orderNumber, stored.record)
+    const state = songState(record)
+    return json({
       orderNumber,
-      status: 'generating',
-      message: 'Still generating in Suno... Check https://suno.com/library for the song.',
-      estimatedTime: '1-5 minutes (varies by Suno queue)',
-      note: 'Once ready, check Suno library manually or we can automate polling later'
-    }
-
-    console.log('Status check:', { orderNumber, status: 'generating' })
-
-    return new Response(JSON.stringify(response), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+      status: state.songStatus ?? 'not-submitted',
+      message: MESSAGES[state.songStatus] ?? state.songError ?? 'This order has not been sent to Suno.',
+      ...state,
+      notice,
     })
-
   } catch (err) {
-    console.error('check-song-status error:', err)
-    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500 })
+    console.error('check-song-status failed:', err.name)
+    return json({ error: 'Order storage is unavailable. Please try again.' }, 500)
   }
-}
+})
 
 export const config = { path: '/api/check-song-status' }

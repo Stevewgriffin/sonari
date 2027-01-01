@@ -1,0 +1,190 @@
+{
+  "source": "tools/list from https://api.suno.com/mcp, 2026-12-31T18:02:10.193Z, descriptions removed",
+  "tools": [
+    {
+      "name": "account-usage",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "audio-create",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "controls": {
+            "properties": {
+              "audio_influence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "style_influence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "variety": {
+                "maximum": 4,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "weirdness": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "custom_model_id": {
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 3000,
+            "type": "string"
+          },
+          "duration": {
+            "maximum": 360,
+            "minimum": 15,
+            "type": "integer"
+          },
+          "duration_guidance": {
+            "type": "boolean"
+          },
+          "duration_strict": {
+            "type": "boolean"
+          },
+          "idempotency_key": {
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "instrumental": {
+            "default": false,
+            "type": "boolean"
+          },
+          "lyrics": {
+            "maxLength": 5000,
+            "type": "string"
+          },
+          "max_mode": {
+            "type": "boolean"
+          },
+          "midi_upload_id": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "negative_style": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reference_audio_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "style": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 256,
+            "type": "string"
+          },
+          "vocal_gender": {
+            "enum": [
+              "male",
+              "female"
+            ],
+            "type": "string"
+          },
+          "voice_id": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "audio-download",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "default": false,
+            "type": "boolean"
+          },
+          "format": {
+            "default": "mp3",
+            "enum": [
+              "mp3",
+              "wav"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "audio-retrieve",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
